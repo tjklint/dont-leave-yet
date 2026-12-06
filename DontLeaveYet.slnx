@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Jellyfin.Plugin.DontLeaveYet/Jellyfin.Plugin.DontLeaveYet.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Jellyfin.Plugin.DontLeaveYet.Tests/Jellyfin.Plugin.DontLeaveYet.Tests.csproj" />
+  </Folder>
+</Solution>
