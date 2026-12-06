@@ -48,6 +48,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool UseSharedDataset { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the web player shows a notice during the credits
+    /// and relabels the skip button.
+    /// </summary>
+    public bool ShowPlayerNotice { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets an optional TMDB API key, used only when keyword tags are missing.
     /// </summary>
     public string TmdbApiKey { get; set; } = string.Empty;
