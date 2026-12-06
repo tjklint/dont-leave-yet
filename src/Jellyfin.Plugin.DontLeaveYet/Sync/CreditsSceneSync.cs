@@ -21,7 +21,8 @@ namespace Jellyfin.Plugin.DontLeaveYet.Sync;
 /// <param name="Flagged">Movies with a credits scene.</param>
 /// <param name="TagsChanged">Movies whose tags were updated.</param>
 /// <param name="CollectionsChanged">Collections created or updated.</param>
-public sealed record SyncResult(int Movies, int Flagged, int TagsChanged, int CollectionsChanged);
+/// <param name="TaglinesChanged">Movies whose tagline banner was added, changed or removed.</param>
+public sealed record SyncResult(int Movies, int Flagged, int TagsChanged, int CollectionsChanged, int TaglinesChanged);
 
 /// <summary>
 /// Applies credits-scene flags to the library: friendly tags and collections.
@@ -58,6 +59,7 @@ public sealed partial class CreditsSceneSync
         ArgumentNullException.ThrowIfNull(progress);
 
         var owned = LabelPlanner.OwnedLabels(config);
+        var banners = TaglinePlanner.PossibleBanners(config);
         var wanted = config.ManageCollections
             ? LabelPlanner.ActiveLabels(config).ToDictionary(l => l, _ => new HashSet<Guid>(), StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, HashSet<Guid>>(StringComparer.OrdinalIgnoreCase);
@@ -69,7 +71,7 @@ public sealed partial class CreditsSceneSync
             IsVirtualItem = false,
         });
 
-        int flagged = 0, tagsChanged = 0;
+        int flagged = 0, tagsChanged = 0, taglinesChanged = 0;
         for (var i = 0; i < movies.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -95,8 +97,20 @@ public sealed partial class CreditsSceneSync
             if (newTags is not null)
             {
                 movie.Tags = newTags;
-                await movie.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
                 tagsChanged++;
+            }
+
+            // With the banner turned off, a null banner strips ours and restores the original tagline.
+            var newTagline = TaglinePlanner.Plan(movie.Tagline, config.AddTagline ? TaglinePlanner.BannerFor(labels) : null, banners);
+            if (newTagline is not null)
+            {
+                movie.Tagline = newTagline;
+                taglinesChanged++;
+            }
+
+            if (newTags is not null || newTagline is not null)
+            {
+                await movie.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
             }
 
             progress.Report(80.0 * (i + 1) / Math.Max(1, movies.Count));
@@ -105,8 +119,8 @@ public sealed partial class CreditsSceneSync
         var collectionsChanged = await SyncCollectionsAsync(wanted, owned, cancellationToken).ConfigureAwait(false);
         progress.Report(100);
 
-        var result = new SyncResult(movies.Count, flagged, tagsChanged, collectionsChanged);
-        LogResult(_logger, result.Movies, result.Flagged, result.TagsChanged, result.CollectionsChanged);
+        var result = new SyncResult(movies.Count, flagged, tagsChanged, collectionsChanged, taglinesChanged);
+        LogResult(_logger, result.Movies, result.Flagged, result.TagsChanged, result.CollectionsChanged, result.TaglinesChanged);
         return result;
     }
 
@@ -166,8 +180,8 @@ public sealed partial class CreditsSceneSync
         return changes.Count;
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Don't Leave Yet: scanned {Movies} movies, {Flagged} with credits scenes, updated tags on {TagsChanged}, changed {CollectionsChanged} collections")]
-    private static partial void LogResult(ILogger logger, int movies, int flagged, int tagsChanged, int collectionsChanged);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Don't Leave Yet: scanned {Movies} movies, {Flagged} with credits scenes, updated tags on {TagsChanged}, changed {CollectionsChanged} collections, updated {TaglinesChanged} taglines")]
+    private static partial void LogResult(ILogger logger, int movies, int flagged, int tagsChanged, int collectionsChanged, int taglinesChanged);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Don't Leave Yet: created collection {Name} with {Count} movies")]
     private static partial void LogCreatedCollection(ILogger logger, string name, int count);
