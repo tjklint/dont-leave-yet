@@ -73,6 +73,13 @@
                     <span>Run now</span>
                 </button>
                 <div class="fieldDescription" id="DontLeaveYetLastRun"></div>
+
+                <h2>Skip-credits check</h2>
+                <p>Movies with a credits scene where another plugin's skip-credits segment runs to the end of the file. Pressing Skip on these jumps straight past the scene.</p>
+                <button is="emby-button" type="button" id="DontLeaveYetCheckRisk" class="raised block emby-button">
+                    <span>Check now</span>
+                </button>
+                <div id="DontLeaveYetRisk" class="fieldDescription"></div>
             </div>
         </div>
         <script type="text/javascript">
@@ -134,6 +141,36 @@
                 }
 
                 page.addEventListener('pageshow', showLastRun);
+
+                function renderRisk(movies) {
+                    var box = page.querySelector('#DontLeaveYetRisk');
+                    box.textContent = '';
+                    if (!movies.length) {
+                        box.textContent = 'No problems found. Skip-credits won\'t jump past any known scene.';
+                        return;
+                    }
+                    var heading = document.createElement('p');
+                    heading.textContent = 'Skip-credits jumps past the scene in ' + movies.length + (movies.length === 1 ? ' movie:' : ' movies:');
+                    box.appendChild(heading);
+                    var list = document.createElement('ul');
+                    movies.forEach(function (m) {
+                        var li = document.createElement('li');
+                        var link = document.createElement('a');
+                        link.href = '#/details?id=' + m.ItemId;
+                        link.textContent = m.Name + (m.Year ? ' (' + m.Year + ')' : '');
+                        li.appendChild(link);
+                        list.appendChild(li);
+                    });
+                    box.appendChild(list);
+                }
+
+                page.querySelector('#DontLeaveYetCheckRisk').addEventListener('click', function () {
+                    var box = page.querySelector('#DontLeaveYetRisk');
+                    box.textContent = 'Checking…';
+                    ApiClient.getJSON(ApiClient.getUrl('DontLeaveYet/Risk')).then(renderRisk, function () {
+                        box.textContent = 'The check failed. See the server log for details.';
+                    });
+                });
 
                 page.querySelector('#DontLeaveYetRunNow').addEventListener('click', function () {
                     findTask().then(function (task) {
