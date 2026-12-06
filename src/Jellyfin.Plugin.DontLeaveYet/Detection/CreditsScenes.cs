@@ -16,4 +16,11 @@ public readonly record struct CreditsScenes(bool Mid, bool Post)
     /// Gets a value indicating whether the movie has any credits scene.
     /// </summary>
     public bool Any => Mid || Post;
+
+    /// <summary>
+    /// Combines two sources (e.g. TMDB tags and local timestamps).
+    /// </summary>
+    /// <param name="other">The other source.</param>
+    /// <returns>Scenes found by either source.</returns>
+    public CreditsScenes Or(CreditsScenes other) => new(Mid || other.Mid, Post || other.Post);
 }
