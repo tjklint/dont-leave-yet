@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.DontLeaveYet.Detection;
+using Jellyfin.Plugin.DontLeaveYet.Timestamps;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaSegments;
@@ -17,7 +18,7 @@ namespace Jellyfin.Plugin.DontLeaveYet.Risk;
 /// <param name="ItemId">Movie id.</param>
 /// <param name="Name">Movie title.</param>
 /// <param name="Year">Release year.</param>
-/// <param name="SecondsFromEnd">How far before the end of the file the Outro stops.</param>
+/// <param name="SecondsFromEnd">Without timestamps: how far before the end the Outro stops. With timestamps: how many seconds of the scene get skipped.</param>
 public sealed record AtRiskMovie(Guid ItemId, string Name, int? Year, double SecondsFromEnd);
 
 /// <summary>
@@ -52,10 +53,17 @@ public sealed class RiskReportService
             IsVirtualItem = false,
         });
 
+        var local = TimestampStore.Default?.GetAll() ?? new Dictionary<Guid, SceneTimestamps>();
         var result = new List<AtRiskMovie>();
         foreach (var movie in movies)
         {
             var scenes = TmdbKeywords.FromTags(movie.Tags);
+            local.TryGetValue(movie.Id, out var timestamps);
+            if (timestamps is not null)
+            {
+                scenes = scenes.Or(timestamps.ToFlags());
+            }
+
             if (!scenes.Any)
             {
                 continue;
@@ -65,10 +73,12 @@ public sealed class RiskReportService
                 .GetSegmentsAsync(movie, [MediaSegmentType.Outro], _libraryManager.GetLibraryOptions(movie))
                 .ConfigureAwait(false);
 
-            var seconds = OutroRisk.SecondsFromEnd(
-                scenes,
-                movie.RunTimeTicks,
-                outros.Select(s => new SegmentSpan(s.StartTicks, s.EndTicks)));
+            var spans = outros.Select(s => new SegmentSpan(s.StartTicks, s.EndTicks)).ToList();
+
+            // Known scene times give an exact answer; otherwise guess from how close the Outro gets to the end.
+            var seconds = timestamps is not null
+                ? OutroRisk.CoveredSceneSeconds(timestamps.Scenes.Select(s => s.StartSec), spans)
+                : OutroRisk.SecondsFromEnd(scenes, movie.RunTimeTicks, spans);
 
             if (seconds is not null)
             {
