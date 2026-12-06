@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "0.3.0.0",
+        "changelog": "- setting to turn off the web player notice\n- credits notice and skip-to-the-scene button label\n- add the player script to the web client page\n- playback notice endpoint and player script route\n- plan what the player says during the credits",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tjklint/dont-leave-yet/releases/download/v0.3.0/dont-leave-yet_0.3.0.0.zip",
+        "checksum": "75e1026488df966488a689c923497110",
+        "timestamp": "2026-12-06T22:52:03Z"
+      },
+      {
         "version": "0.2.0.0",
         "changelog": "- add Share with everyone button to the timestamp editor\n- add endpoint that returns the share link for a movie\n- build a pre-filled submission issue from timestamps\n- use shared scene times for flags, skip segments and the risk check\n- download the index and changed entries, keep a local snapshot\n- match local files to dataset cuts (exact, PAL, from the end)\n- include each movie's updated date in the index\n- bot that adds valid scene-time submissions from issues\n- leave disagreeing submissions unchanged and allow accepting them\n- add dataset format, validator and Big Buck Bunny entry\n- Fixed: use exact scene coverage in the report for timestamped movies\n- Fixed: check scene coverage directly when timestamps are known\n- show segment provider conflicts in the skip-credits check\n- add endpoint listing segment provider conflicts per movie library\n- detect other segment providers active in a library\n- treat movies with local timestamps as flagged\n- refresh a movie's segments when its timestamps change\n- register a media segment provider for split outros\n- plan outro segments that stop before each scene\n- add scene timestamp editor to the settings page\n- add endpoints to list, save and delete local timestamps\n- store local timestamps as json in the plugin data folder\n- add scene timestamp model, validation and time parsing\n- fall back to the tmdb api when keyword tags are missing\n- cache keyword lookups on disk for 30 days\n- add keyword client for the api fallback\n- apply or remove the tagline banner during sync\n- plan reversible tagline banner\n- show skip-credits check results on the settings page\n- add admin endpoint listing movies at skip-credits risk\n- detect outro segments that cover credits scenes\n- show last sync time and status, refresh after run\n- add run now button that starts the sync task\n- tag flagged movies and manage collections in a scheduled task\n- read credits-scene flags and plan spoiler-safe labels",
         "targetAbi": "12.0.0.0",
