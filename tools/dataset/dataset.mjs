@@ -18,10 +18,11 @@ function scenesAgree(a, b) {
  *  - "added":     new movie, or a new cut of a known movie
  *  - "confirmed": matches an existing cut, so its confirmation count goes up
  *  - "duplicate": the same person already submitted this cut; nothing changes
- *  - "conflict":  disagrees with an existing cut; entry has the submission stored as a
- *                 separate cut so a maintainer can compare and pick
+ *  - "conflict":  disagrees with an existing cut; entry is unchanged and `existingCut` is the
+ *                 cut it disagrees with, so a maintainer can compare
+ *  - "replaced":  only with { replace: true }: the disagreeing cut is replaced by the submission
  */
-export function mergeSubmission(existing, sub, contributor, today) {
+export function mergeSubmission(existing, sub, contributor, today, { replace = false } = {}) {
   const incoming = withFromEnd({
     runtimeSec: sub.runtimeSec,
     ...(sub.creditsStartSec != null ? { creditsStartSec: sub.creditsStartSec } : {}),
@@ -58,8 +59,16 @@ export function mergeSubmission(existing, sub, contributor, today) {
   const cut = entry.cuts[idx];
   const creditsAgree = cut.creditsStartSec == null || incoming.creditsStartSec == null || near(cut.creditsStartSec, incoming.creditsStartSec, 2 * TIME_TOLERANCE_SEC);
   if (!scenesAgree(cut.scenes, incoming.scenes) || !creditsAgree) {
-    entry.cuts.push({ ...incoming, confirmations: 1, contributors: [contributor] });
-    return finish("conflict", `These times disagree with what's already saved for ${entry.title}. A maintainer will compare them.`);
+    if (replace) {
+      entry.cuts[idx] = { ...incoming, confirmations: 1, contributors: [contributor] };
+      return finish("replaced", `Replaced the saved times for ${entry.title} with these.`);
+    }
+    return {
+      outcome: "conflict",
+      entry: existing,
+      existingCut: cut,
+      message: `These times disagree with what's already saved for ${entry.title}.`,
+    };
   }
 
   if (cut.contributors.some((c) => c.toLowerCase() === contributor.toLowerCase())) {

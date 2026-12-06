@@ -75,11 +75,22 @@ test("different runtime adds a new cut", () => {
   assert.deepEqual(validateEntry(r.entry, 10378), []);
 });
 
-test("disagreeing times are a conflict", () => {
+test("disagreeing times are a conflict and change nothing", () => {
   const first = mergeSubmission(null, bbb(), "tjklint", "2026-12-06").entry;
   const r = mergeSubmission(first, { ...bbb(), scenes: [] }, "someone", "2026-12-07");
   assert.equal(r.outcome, "conflict");
-  assert.equal(r.entry.cuts.length, 2);
+  assert.equal(r.entry, first);
+  assert.equal(r.existingCut.scenes.length, 1);
+});
+
+test("a maintainer can accept a conflicting submission", () => {
+  const first = mergeSubmission(null, bbb(), "tjklint", "2026-12-06").entry;
+  const r = mergeSubmission(first, { ...bbb(), scenes: [] }, "someone", "2026-12-07", { replace: true });
+  assert.equal(r.outcome, "replaced");
+  assert.equal(r.entry.cuts.length, 1);
+  assert.equal(r.entry.verdict, "none");
+  assert.deepEqual(r.entry.cuts[0].contributors, ["someone"]);
+  assert.deepEqual(validateEntry(r.entry, 10378), []);
 });
 
 test("index lists each movie's verdict and scene kinds", () => {
