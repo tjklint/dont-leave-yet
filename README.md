@@ -52,15 +52,23 @@ it and adds it within a minute. Nobody has to copy anything by hand.
 Tooling lives in `tools/dataset` (plain Node, no dependencies): `node --test` runs the tests and
 `node check-data.mjs ../../data` checks every file.
 
-## Install (manual, for now)
+## Install
 
-```bash
-dotnet publish src/Jellyfin.Plugin.DontLeaveYet -c Release -o out
-mkdir -p <jellyfin-config>/plugins/DontLeaveYet_0.1.0.0
-cp out/Jellyfin.Plugin.DontLeaveYet.dll <jellyfin-config>/plugins/DontLeaveYet_0.1.0.0/
-```
+Needs Jellyfin 12.0 or newer.
 
-Restart Jellyfin. A plugin repository URL is coming.
+1. In Jellyfin, go to **Dashboard → Plugins → Repositories** (the gear or **+**), add:
+   - Name: `Don't Leave Yet`
+   - URL: `https://raw.githubusercontent.com/tjklint/dont-leave-yet/main/manifest.json`
+2. Go to **Catalog**, find **Don't Leave Yet** under Movies & Shows, and install it.
+3. Restart Jellyfin.
+
+Updates show up in the same place.
+
+### Releasing
+
+Push a tag like `v0.3.0`. The `release` workflow tests and builds the plugin, attaches the zip
+to a GitHub release and adds the version to `manifest.json`. The changelog comes from the
+`feat:` and `fix:` commits since the last tag.
 
 ## Docs
 

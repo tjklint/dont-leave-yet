@@ -18,3 +18,9 @@ jobs:
       - run: dotnet restore DontLeaveYet.slnx
       - run: dotnet build DontLeaveYet.slnx -c Release --no-restore
       - run: dotnet test DontLeaveYet.slnx -c Release --no-build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test packaging scripts
+        working-directory: tools/packaging
+        run: node --test

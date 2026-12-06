@@ -1,0 +1,10 @@
+{
+  "guid": "5377b893-ce2d-4ea7-b4bf-9f91593173e6",
+  "name": "Don't Leave Yet",
+  "overview": "Know when to stay for mid- and post-credits scenes",
+  "description": "Flags movies that have mid-credits or post-credits scenes, shows them in a collection on every Jellyfin app, and makes skip-credits stop at the scene instead of jumping past it. Scene times are shared between servers.",
+  "owner": "tjklint",
+  "category": "MoviesAndShows",
+  "targetAbi": "12.0.0.0",
+  "artifacts": ["Jellyfin.Plugin.DontLeaveYet.dll"]
+}

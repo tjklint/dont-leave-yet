@@ -1,0 +1,9 @@
+{
+  "name": "dont-leave-yet-packaging",
+  "private": true,
+  "type": "module",
+  "description": "Packages the plugin zip and updates the Jellyfin repository manifest. No dependencies.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
