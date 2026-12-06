@@ -66,6 +66,13 @@
                         </button>
                     </div>
                 </form>
+
+                <h2>Update now</h2>
+                <p>Runs automatically at startup and once a day. Run it now after changing settings or tagging a movie.</p>
+                <button is="emby-button" type="button" id="DontLeaveYetRunNow" class="raised block emby-button">
+                    <span>Run now</span>
+                </button>
+                <div class="fieldDescription" id="DontLeaveYetLastRun"></div>
             </div>
         </div>
         <script type="text/javascript">
@@ -95,6 +102,50 @@
                         });
                     });
                     return false;
+                });
+
+                function findTask() {
+                    return ApiClient.getScheduledTasks().then(function (tasks) {
+                        return tasks.filter(function (t) { return t.Key === 'DontLeaveYetSync'; })[0];
+                    });
+                }
+
+                function describe(task) {
+                    if (!task) { return 'Task not found. Restart Jellyfin and try again.'; }
+                    if (task.State === 'Running') { return 'Running…'; }
+                    var last = task.LastExecutionResult;
+                    if (!last) { return 'Not run yet.'; }
+                    return 'Last run: ' + new Date(last.EndTimeUtc).toLocaleString() + ' (' + last.Status + ')';
+                }
+
+                function showLastRun() {
+                    return findTask().then(function (task) {
+                        page.querySelector('#DontLeaveYetLastRun').textContent = describe(task);
+                        return task;
+                    });
+                }
+
+                function waitForIdle(tries) {
+                    setTimeout(function () {
+                        showLastRun().then(function (task) {
+                            if (task && task.State !== 'Idle' && tries > 0) { waitForIdle(tries - 1); }
+                        });
+                    }, 2000);
+                }
+
+                page.addEventListener('pageshow', showLastRun);
+
+                page.querySelector('#DontLeaveYetRunNow').addEventListener('click', function () {
+                    findTask().then(function (task) {
+                        if (!task) {
+                            showLastRun();
+                            return;
+                        }
+                        ApiClient.startScheduledTask(task.Id).then(function () {
+                            page.querySelector('#DontLeaveYetLastRun').textContent = 'Running…';
+                            waitForIdle(30);
+                        });
+                    });
                 });
             })();
         </script>
