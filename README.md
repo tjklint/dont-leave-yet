@@ -20,6 +20,9 @@ and (soon) makes the skip-credits button land on the scene instead of jumping pa
   segment jumps past the scene.
 - Runs at startup and once a day, or from **Run now** on the plugin's settings page.
 
+No keyword tags (for example "Exclude tags" is on in the TMDb plugin)? Add a TMDB API key in the
+plugin settings and it looks movies up directly, caching each answer for 30 days.
+
 TMDB missed one? Add the tag `aftercreditsstinger` (or `duringcreditsstinger`) to the movie in
 Jellyfin's metadata editor and press **Run now**.
 
