@@ -13,6 +13,11 @@ and (soon) makes the skip-credits button land on the scene instead of jumping pa
   Collections show up on every Jellyfin app.
 - **Spoiler-safe by default:** one label for every flagged movie, so it never says whether the
   scene is mid- or post-credits, or how many there are. Turn it off for separate labels.
+- Optional **tagline banner** (off by default): puts the label in front of the movie's tagline,
+  e.g. "Stay after the credits · Heroes aren't born.", which shows under the title on web and
+  Swiftfin. Turning it off restores the original tagline.
+- **Skip-credits check** on the settings page lists movies where another plugin's skip-credits
+  segment jumps past the scene.
 - Runs at startup and once a day, or from **Run now** on the plugin's settings page.
 
 TMDB missed one? Add the tag `aftercreditsstinger` (or `duringcreditsstinger`) to the movie in
