@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Mime;
+using System.Threading;
+using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.DontLeaveYet.Detection;
 using Jellyfin.Plugin.DontLeaveYet.Timestamps;
 using MediaBrowser.Common.Api;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.MediaSegments;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -58,14 +61,17 @@ public sealed record TimestampsEntry(Guid ItemId, string Name, SceneTimestamps T
 public class TimestampsController : ControllerBase
 {
     private readonly ILibraryManager _libraryManager;
+    private readonly IMediaSegmentManager _segmentManager;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TimestampsController"/> class.
     /// </summary>
     /// <param name="libraryManager">Library manager.</param>
-    public TimestampsController(ILibraryManager libraryManager)
+    /// <param name="segmentManager">Media segment manager.</param>
+    public TimestampsController(ILibraryManager libraryManager, IMediaSegmentManager segmentManager)
     {
         _libraryManager = libraryManager;
+        _segmentManager = segmentManager;
     }
 
     private static TimestampStore Store => TimestampStore.Default
@@ -120,12 +126,13 @@ public class TimestampsController : ControllerBase
     /// </summary>
     /// <param name="itemId">Movie id.</param>
     /// <param name="input">Typed timestamps.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The saved timestamps, or the problems found.</returns>
     [HttpPut("Timestamps/{itemId}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<SceneTimestamps> PutTimestamps([FromRoute] Guid itemId, [FromBody] TimestampsInput input)
+    public async Task<ActionResult<SceneTimestamps>> PutTimestamps([FromRoute] Guid itemId, [FromBody] TimestampsInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
 
@@ -142,6 +149,7 @@ public class TimestampsController : ControllerBase
         }
 
         Store.Set(itemId, timestamps);
+        await RefreshSegmentsAsync(movie, cancellationToken).ConfigureAwait(false);
         return Ok(timestamps);
     }
 
@@ -149,14 +157,33 @@ public class TimestampsController : ControllerBase
     /// Deletes a movie's timestamps.
     /// </summary>
     /// <param name="itemId">Movie id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>No content.</returns>
     [HttpDelete("Timestamps/{itemId}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult DeleteTimestamps([FromRoute] Guid itemId)
+    public async Task<ActionResult> DeleteTimestamps([FromRoute] Guid itemId, CancellationToken cancellationToken)
     {
-        return Store.Remove(itemId) ? NoContent() : NotFound();
+        if (!Store.Remove(itemId))
+        {
+            return NotFound();
+        }
+
+        var movie = _libraryManager.GetItemById(itemId);
+        if (movie is not null)
+        {
+            await RefreshSegmentsAsync(movie, cancellationToken).ConfigureAwait(false);
+        }
+
+        return NoContent();
     }
+
+    /// <summary>
+    /// Re-runs segment providers for one movie so the skip button changes right away
+    /// instead of at the next 12-hourly segment task.
+    /// </summary>
+    private Task RefreshSegmentsAsync(BaseItem movie, CancellationToken cancellationToken)
+        => _segmentManager.RunSegmentPluginProviders(movie, _libraryManager.GetLibraryOptions(movie), false, cancellationToken);
 
     /// <summary>
     /// Converts typed times into validated timestamps.

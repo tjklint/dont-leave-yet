@@ -34,6 +34,13 @@ public sealed record CreditsScene(SceneType Type, double StartSec, double EndSec
 public sealed record SceneTimestamps(double? CreditsStartSec, double? RuntimeSec, IReadOnlyList<CreditsScene> Scenes)
 {
     /// <summary>
+    /// Gets which kinds of scenes these timestamps describe.
+    /// </summary>
+    /// <returns>The scene flags.</returns>
+    public Detection.CreditsScenes ToFlags()
+        => new(Scenes.Any(s => s.Type == SceneType.Mid), Scenes.Any(s => s.Type == SceneType.Post));
+
+    /// <summary>
     /// Checks the timestamps make sense.
     /// </summary>
     /// <returns>A list of problems; empty when valid.</returns>

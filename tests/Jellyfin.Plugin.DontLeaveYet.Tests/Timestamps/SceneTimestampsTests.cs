@@ -53,3 +53,17 @@ public class SceneTimestampsTests
             [new CreditsScene(SceneType.Mid, 500, 560), new CreditsScene(SceneType.Post, 550, 590)]).Validate());
     }
 }
+
+public class SceneTimestampsFlagsTests
+{
+    [Fact]
+    public void Timestamps_turn_into_flags_and_combine_with_tags()
+    {
+        var ts = new SceneTimestamps(null, null, [new CreditsScene(SceneType.Post, 580, 594)]);
+
+        Assert.Equal(new Jellyfin.Plugin.DontLeaveYet.Detection.CreditsScenes(false, true), ts.ToFlags());
+        Assert.Equal(
+            new Jellyfin.Plugin.DontLeaveYet.Detection.CreditsScenes(true, true),
+            new Jellyfin.Plugin.DontLeaveYet.Detection.CreditsScenes(true, false).Or(ts.ToFlags()));
+    }
+}

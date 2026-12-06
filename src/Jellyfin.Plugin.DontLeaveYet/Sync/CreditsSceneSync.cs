@@ -11,6 +11,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Entities;
+using Jellyfin.Plugin.DontLeaveYet.Timestamps;
 using Jellyfin.Plugin.DontLeaveYet.Tmdb;
 using System.Net.Http;
 using Microsoft.Extensions.Logging;
@@ -88,12 +89,18 @@ public sealed partial class CreditsSceneSync
         int flagged = 0, tagsChanged = 0, taglinesChanged = 0;
         var fallback = _tmdb is not null && _keywordCachePath is not null && !string.IsNullOrWhiteSpace(config.TmdbApiKey);
         var cache = fallback ? KeywordCache.Load(_keywordCachePath!) : null;
+        var local = TimestampStore.Default?.GetAll() ?? new Dictionary<Guid, SceneTimestamps>();
         for (var i = 0; i < movies.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var movie = movies[i];
 
             var scenes = TmdbKeywords.FromTags(movie.Tags);
+            if (local.TryGetValue(movie.Id, out var timestamps))
+            {
+                scenes = scenes.Or(timestamps.ToFlags());
+            }
+
             if (!scenes.Any && fallback)
             {
                 (scenes, fallback) = await LookUpAsync(movie, config.TmdbApiKey, cache!, cancellationToken).ConfigureAwait(false);
