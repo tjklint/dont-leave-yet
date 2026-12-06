@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "updated": "2026-12-06",
+  "movies": {
+    "10378": {
+      "verdict": "scenes",
+      "mid": false,
+      "post": true
+    }
+  }
+}

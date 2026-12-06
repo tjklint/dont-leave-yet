@@ -37,6 +37,21 @@ shorten another's. If another plugin (Intro Skipper, TheIntroDB) also marks cred
 segment can still cover the scene. For movie libraries, turn the other provider off under
 Library → Media segment providers, or use the Skip-credits check to see which movies are affected.
 
+## Shared scene times
+
+`data/` holds credits-scene timestamps anyone can use, one file per movie (`data/{tmdbId}.json`,
+plus `data/index.json`). It contains only timestamps people measured themselves.
+
+Sharing takes one click: the plugin's **Share** button opens a pre-filled issue, and a bot checks
+it and adds it within a minute. Nobody has to copy anything by hand.
+
+- New movie, new cut, or times that match what's saved: added straight away.
+- Times that disagree with what's saved: labelled `needs-review`. The owner adds `accept` to
+  take the new times, or closes the issue to keep the old ones.
+
+Tooling lives in `tools/dataset` (plain Node, no dependencies): `node --test` runs the tests and
+`node check-data.mjs ../../data` checks every file.
+
 ## Install (manual, for now)
 
 ```bash

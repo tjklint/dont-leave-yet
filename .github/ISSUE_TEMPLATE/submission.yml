@@ -1,0 +1,24 @@
+name: Scene times
+description: Share credits-scene timestamps with everyone. The Don't Leave Yet plugin fills this in for you.
+title: "Scene times: "
+labels: [submission]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing! Just press **Submit new issue**. A bot checks the times and adds them
+        to the shared dataset within a minute, then replies here. If something's wrong it says what,
+        and you can edit this issue to fix it.
+  - type: textarea
+    id: submission
+    attributes:
+      label: Submission
+      description: Filled in by the plugin's Share button. Please don't change it by hand.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Optional. Anything worth knowing, like which edition you have.

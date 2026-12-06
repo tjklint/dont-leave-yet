@@ -1,0 +1,10 @@
+{
+  "name": "dont-leave-yet-dataset",
+  "private": true,
+  "type": "module",
+  "description": "Validation and submission tooling for the shared credits-scene dataset. No dependencies.",
+  "scripts": {
+    "test": "node --test",
+    "check": "node check-data.mjs ../../data"
+  }
+}

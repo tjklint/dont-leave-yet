@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "tmdbId": 10378,
+  "title": "Big Buck Bunny",
+  "verdict": "scenes",
+  "cuts": [
+    {
+      "runtimeSec": 634.6,
+      "creditsStartSec": 495,
+      "scenes": [
+        {
+          "type": "post",
+          "startSec": 618.8,
+          "endSec": 634.3,
+          "fromEndSec": 15.8
+        }
+      ],
+      "confirmations": 1,
+      "contributors": [
+        "tjklint"
+      ]
+    }
+  ],
+  "updated": "2026-12-06"
+}
