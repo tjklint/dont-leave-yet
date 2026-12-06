@@ -4,12 +4,14 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Database.Implementations.Enums;
+using Jellyfin.Plugin.DontLeaveYet.Dataset;
 using Jellyfin.Plugin.DontLeaveYet.Timestamps;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaSegments;
 using MediaBrowser.Model;
+using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.MediaSegments;
 
 namespace Jellyfin.Plugin.DontLeaveYet.Segments;
@@ -41,9 +43,16 @@ public sealed class CreditsSceneSegmentProvider : IMediaSegmentProvider
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var timestamps = TimestampStore.Default?.Get(request.ItemId);
         var item = _libraryManager.GetItemById(request.ItemId);
-        if (timestamps is null || item?.RunTimeTicks is not > 0)
+        if (item?.RunTimeTicks is not > 0)
+        {
+            return Task.FromResult<IReadOnlyList<MediaSegmentDto>>([]);
+        }
+
+        var local = TimestampStore.Default?.GetAll() ?? new Dictionary<Guid, SceneTimestamps>();
+        var shared = Plugin.Instance?.Configuration.UseSharedDataset == true ? DatasetStore.Default?.Load() : null;
+        var timestamps = TimestampResolver.Resolve(item.Id, item.GetProviderId(MetadataProvider.Tmdb), item.RunTimeTicks, local, shared)?.Timestamps;
+        if (timestamps is null)
         {
             return Task.FromResult<IReadOnlyList<MediaSegmentDto>>([]);
         }
