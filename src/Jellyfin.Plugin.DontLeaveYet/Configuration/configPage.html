@@ -5,7 +5,7 @@
     <title>Don't Leave Yet</title>
 </head>
 <body>
-    <div id="DontLeaveYetConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+    <div id="DontLeaveYetConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
         <div data-role="content">
             <div class="content-primary">
                 <form id="DontLeaveYetConfigForm">
@@ -80,6 +80,31 @@
                     <span>Check now</span>
                 </button>
                 <div id="DontLeaveYetRisk" class="fieldDescription"></div>
+
+                <h2>Scene timestamps</h2>
+                <p>Tell the plugin where the scenes are, and skip-credits stops right before each one. Times are from the start of the file, like 1:52:30.</p>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="DlyMovie">Movie</label>
+                    <select is="emby-select" id="DlyMovie" class="emby-select-withcolor emby-select"></select>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="DlyCreditsStart">Credits start</label>
+                    <input id="DlyCreditsStart" type="text" is="emby-input" placeholder="1:52:30" />
+                    <div class="fieldDescription">Where the credits begin. Needed for the skip-credits button.</div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="DlyMidStart">Mid-credits scene (start, end)</label>
+                    <input id="DlyMidStart" type="text" is="emby-input" placeholder="start" />
+                    <input id="DlyMidEnd" type="text" is="emby-input" placeholder="end" />
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="DlyPostStart">Post-credits scene (start, end)</label>
+                    <input id="DlyPostStart" type="text" is="emby-input" placeholder="start" />
+                    <input id="DlyPostEnd" type="text" is="emby-input" placeholder="end" />
+                </div>
+                <button is="emby-button" type="button" id="DlySaveTimestamps" class="raised block emby-button"><span>Save timestamps</span></button>
+                <button is="emby-button" type="button" id="DlyDeleteTimestamps" class="raised block emby-button"><span>Delete timestamps</span></button>
+                <div id="DlyTimestampsStatus" class="fieldDescription"></div>
             </div>
         </div>
         <script type="text/javascript">
@@ -170,6 +195,90 @@
                     ApiClient.getJSON(ApiClient.getUrl('DontLeaveYet/Risk')).then(renderRisk, function () {
                         box.textContent = 'The check failed. See the server log for details.';
                     });
+                });
+
+                // Scene timestamps
+                var saved = {};
+
+                function fmt(sec) {
+                    if (sec === null || sec === undefined) { return ''; }
+                    sec = Math.round(sec);
+                    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+                    var mm = h ? String(m).padStart(2, '0') : String(m);
+                    return (h ? h + ':' : '') + mm + ':' + String(s).padStart(2, '0');
+                }
+
+                function status(text) { page.querySelector('#DlyTimestampsStatus').textContent = text; }
+
+                function fillForm() {
+                    var id = page.querySelector('#DlyMovie').value;
+                    var ts = saved[id];
+                    var mid = ts && ts.Scenes.filter(function (s) { return s.Type === 'Mid'; })[0];
+                    var post = ts && ts.Scenes.filter(function (s) { return s.Type === 'Post'; })[0];
+                    page.querySelector('#DlyCreditsStart').value = ts ? fmt(ts.CreditsStartSec) : '';
+                    page.querySelector('#DlyMidStart').value = mid ? fmt(mid.StartSec) : '';
+                    page.querySelector('#DlyMidEnd').value = mid ? fmt(mid.EndSec) : '';
+                    page.querySelector('#DlyPostStart').value = post ? fmt(post.StartSec) : '';
+                    page.querySelector('#DlyPostEnd').value = post ? fmt(post.EndSec) : '';
+                    status(ts ? 'Saved timestamps loaded.' : '');
+                }
+
+                function loadTimestamps() {
+                    return Promise.all([
+                        ApiClient.getJSON(ApiClient.getUrl('DontLeaveYet/Movies')),
+                        ApiClient.getJSON(ApiClient.getUrl('DontLeaveYet/Timestamps'))
+                    ]).then(function (results) {
+                        saved = {};
+                        results[1].forEach(function (e) { saved[e.ItemId] = e.Timestamps; });
+                        var select = page.querySelector('#DlyMovie');
+                        var current = select.value;
+                        select.textContent = '';
+                        results[0].forEach(function (m) {
+                            var opt = document.createElement('option');
+                            opt.value = m.ItemId;
+                            opt.textContent = (m.HasTimestamps ? '✓ ' : '') + m.Name + (m.Year ? ' (' + m.Year + ')' : '') + (m.Flagged ? ' · TMDB says yes' : '');
+                            select.appendChild(opt);
+                        });
+                        if (current) { select.value = current; }
+                        fillForm();
+                    });
+                }
+
+                page.addEventListener('pageshow', loadTimestamps);
+                page.querySelector('#DlyMovie').addEventListener('change', fillForm);
+
+                page.querySelector('#DlySaveTimestamps').addEventListener('click', function () {
+                    var id = page.querySelector('#DlyMovie').value;
+                    var scenes = [];
+                    [['Mid', 'DlyMidStart', 'DlyMidEnd'], ['Post', 'DlyPostStart', 'DlyPostEnd']].forEach(function (f) {
+                        var start = page.querySelector('#' + f[1]).value.trim(), end = page.querySelector('#' + f[2]).value.trim();
+                        if (start || end) { scenes.push({ Type: f[0], Start: start, End: end }); }
+                    });
+                    var body = { CreditsStart: page.querySelector('#DlyCreditsStart').value.trim() || null, Scenes: scenes };
+                    ApiClient.ajax({
+                        type: 'PUT',
+                        url: ApiClient.getUrl('DontLeaveYet/Timestamps/' + id),
+                        data: JSON.stringify(body),
+                        contentType: 'application/json',
+                        dataType: 'json'
+                    }).then(function () {
+                        status('Saved.');
+                        loadTimestamps();
+                    }, function (err) {
+                        if (err && err.json) {
+                            err.json().then(function (problems) { status(Array.isArray(problems) ? problems.join(' ') : 'Could not save.'); }, function () { status('Could not save.'); });
+                        } else {
+                            status('Could not save.');
+                        }
+                    });
+                });
+
+                page.querySelector('#DlyDeleteTimestamps').addEventListener('click', function () {
+                    var id = page.querySelector('#DlyMovie').value;
+                    ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('DontLeaveYet/Timestamps/' + id) }).then(function () {
+                        status('Deleted.');
+                        loadTimestamps();
+                    }, function () { status('Nothing to delete.'); });
                 });
 
                 page.querySelector('#DontLeaveYetRunNow').addEventListener('click', function () {
