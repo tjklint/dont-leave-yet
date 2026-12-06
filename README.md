@@ -26,6 +26,17 @@ plugin settings and it looks movies up directly, caching each answer for 30 days
 TMDB missed one? Add the tag `aftercreditsstinger` (or `duringcreditsstinger`) to the movie in
 Jellyfin's metadata editor and press **Run now**.
 
+## Skip-credits that stops at the scene
+
+Enter scene timestamps on the settings page (credits start, mid- and post-credits scene times).
+The plugin then provides **Outro segments that end right before each scene**, so the Skip
+button in every Jellyfin app (web, Android TV, Swiftfin) lands on the scene instead of past it.
+
+Jellyfin shows every segment provider's segments side by side and can't let one provider
+shorten another's. If another plugin (Intro Skipper, TheIntroDB) also marks credits, its
+segment can still cover the scene. For movie libraries, turn the other provider off under
+Library → Media segment providers, or use the Skip-credits check to see which movies are affected.
+
 ## Install (manual, for now)
 
 ```bash
