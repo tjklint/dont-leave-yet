@@ -37,6 +37,12 @@ shorten another's. If another plugin (Intro Skipper, TheIntroDB) also marks cred
 segment can still cover the scene. For movie libraries, turn the other provider off under
 Library → Media segment providers, or use the Skip-credits check to see which movies are affected.
 
+## In the web player
+
+When the credits start in a movie with a scene, the web player shows a short notice ("Stay after the credits") and the skip button says **Skip to the scene** instead of "Skip Outro". If another plugin's skip segment would jump past the scene, the button says **Skip (misses the scene)** instead.
+
+This only works in Jellyfin Web (the browser and the desktop app). Jellyfin has no plugin hook for the player, so the plugin adds a small script to the web client's page; turn it off under **Web player** in the plugin settings. The Android TV and iOS apps still get the skip button that stops at the scene, just without the notice.
+
 ## Shared scene times
 
 `data/` holds credits-scene timestamps anyone can use, one file per movie (`data/{tmdbId}.json`,
