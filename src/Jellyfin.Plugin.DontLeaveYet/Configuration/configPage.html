@@ -53,6 +53,15 @@
                         <div class="fieldDescription checkboxFieldDescription">Put the label in the movie's tagline, shown under the title on web and Swiftfin. This edits movie metadata.</div>
                     </div>
 
+                    <h2>Shared scene times</h2>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="UseSharedDataset" type="checkbox" is="emby-checkbox" />
+                            <span>Use scene times shared by other people</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Downloads timestamps for the movies you have, so skip-credits stops at the scene without you typing anything. Times you enter below always win.</div>
+                    </div>
+
                     <h2>TMDB fallback</h2>
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="TmdbApiKey">TMDB API key (optional)</label>
@@ -112,7 +121,7 @@
             (function () {
                 var pluginId = '5377b893-ce2d-4ea7-b4bf-9f91593173e6';
                 var textFields = ['SpoilerSafeLabel', 'MidCreditsLabel', 'PostCreditsLabel', 'TmdbApiKey'];
-                var checkFields = ['SpoilerSafe', 'ManageCollections', 'AddTags', 'AddTagline'];
+                var checkFields = ['SpoilerSafe', 'ManageCollections', 'AddTags', 'AddTagline', 'UseSharedDataset'];
                 var page = document.querySelector('#DontLeaveYetConfigPage');
 
                 page.addEventListener('pageshow', function () {

@@ -43,6 +43,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool AddTagline { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether scene times are downloaded from the shared dataset.
+    /// </summary>
+    public bool UseSharedDataset { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets an optional TMDB API key, used only when keyword tags are missing.
     /// </summary>
     public string TmdbApiKey { get; set; } = string.Empty;

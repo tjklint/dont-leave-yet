@@ -95,7 +95,7 @@ test("a maintainer can accept a conflicting submission", () => {
 
 test("index lists each movie's verdict and scene kinds", () => {
   const e = mergeSubmission(null, bbb(), "tjklint", "2026-12-06").entry;
-  assert.deepEqual(buildIndex([e], "2026-12-06").movies, { 10378: { verdict: "scenes", mid: false, post: true } });
+  assert.deepEqual(buildIndex([e], "2026-12-06").movies, { 10378: { verdict: "scenes", mid: false, post: true, updated: "2026-12-06" } });
 });
 
 test("issue body JSON is found with or without fences", () => {

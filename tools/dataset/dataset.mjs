@@ -93,6 +93,7 @@ export function buildIndex(entries, today) {
       verdict: e.verdict,
       mid: scenes.some((s) => s.type === "mid"),
       post: scenes.some((s) => s.type === "post"),
+      updated: e.updated,
     };
   }
   return { schema: SCHEMA, updated: today, movies };

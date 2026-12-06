@@ -4,10 +4,12 @@ using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.DontLeaveYet.Dataset;
 using Jellyfin.Plugin.DontLeaveYet.Sync;
 using Jellyfin.Plugin.DontLeaveYet.Tmdb;
 using MediaBrowser.Controller.Collections;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.MediaSegments;
 using MediaBrowser.Model.Tasks;
 using Microsoft.Extensions.Logging;
 
@@ -31,12 +33,14 @@ public sealed class SyncCreditsScenesTask : IScheduledTask
     /// <param name="libraryManager">Library manager.</param>
     /// <param name="collectionManager">Collection manager.</param>
     /// <param name="logger">Logger.</param>
-    /// <param name="httpClientFactory">HTTP client factory, for the TMDB fallback.</param>
+    /// <param name="httpClientFactory">HTTP client factory, for the TMDB fallback and shared dataset.</param>
+    /// <param name="segmentManager">Media segment manager.</param>
     public SyncCreditsScenesTask(
         ILibraryManager libraryManager,
         ICollectionManager collectionManager,
         ILogger<SyncCreditsScenesTask> logger,
-        IHttpClientFactory httpClientFactory)
+        IHttpClientFactory httpClientFactory,
+        IMediaSegmentManager segmentManager)
     {
         ArgumentNullException.ThrowIfNull(httpClientFactory);
         var cachePath = Plugin.Instance is null ? null : Path.Combine(Plugin.Instance.DataFolderPath, "tmdb-keywords.json");
@@ -45,7 +49,10 @@ public sealed class SyncCreditsScenesTask : IScheduledTask
             collectionManager,
             logger,
             new TmdbKeywordClient(httpClientFactory.CreateClient()),
-            cachePath);
+            cachePath,
+            new DatasetClient(httpClientFactory.CreateClient()),
+            DatasetStore.Default,
+            segmentManager);
     }
 
     /// <inheritdoc />
@@ -55,7 +62,7 @@ public sealed class SyncCreditsScenesTask : IScheduledTask
     public string Key => TaskKey;
 
     /// <inheritdoc />
-    public string Description => "Tags movies that have mid- or post-credits scenes and updates the collections.";
+    public string Description => "Downloads shared scene times, tags movies that have mid- or post-credits scenes and updates the collections.";
 
     /// <inheritdoc />
     public string Category => "Don't Leave Yet";

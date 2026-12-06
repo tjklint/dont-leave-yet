@@ -4,11 +4,13 @@ using System.Linq;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Enums;
+using Jellyfin.Plugin.DontLeaveYet.Dataset;
 using Jellyfin.Plugin.DontLeaveYet.Detection;
 using Jellyfin.Plugin.DontLeaveYet.Timestamps;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaSegments;
+using MediaBrowser.Model.Entities;
 
 namespace Jellyfin.Plugin.DontLeaveYet.Risk;
 
@@ -54,11 +56,13 @@ public sealed class RiskReportService
         });
 
         var local = TimestampStore.Default?.GetAll() ?? new Dictionary<Guid, SceneTimestamps>();
+        var shared = Plugin.Instance?.Configuration.UseSharedDataset == true ? DatasetStore.Default?.Load() : null;
         var result = new List<AtRiskMovie>();
         foreach (var movie in movies)
         {
-            var scenes = TmdbKeywords.FromTags(movie.Tags);
-            local.TryGetValue(movie.Id, out var timestamps);
+            var tmdbId = movie.GetProviderId(MetadataProvider.Tmdb);
+            var scenes = TmdbKeywords.FromTags(movie.Tags).Or(TimestampResolver.SharedFlags(tmdbId, shared));
+            var timestamps = TimestampResolver.Resolve(movie.Id, tmdbId, movie.RunTimeTicks, local, shared)?.Timestamps;
             if (timestamps is not null)
             {
                 scenes = scenes.Or(timestamps.ToFlags());

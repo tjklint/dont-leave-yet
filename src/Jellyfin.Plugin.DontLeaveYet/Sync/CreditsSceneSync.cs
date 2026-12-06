@@ -5,11 +5,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.DontLeaveYet.Configuration;
+using Jellyfin.Plugin.DontLeaveYet.Dataset;
 using Jellyfin.Plugin.DontLeaveYet.Detection;
 using MediaBrowser.Controller.Collections;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.MediaSegments;
 using MediaBrowser.Model.Entities;
 using Jellyfin.Plugin.DontLeaveYet.Timestamps;
 using Jellyfin.Plugin.DontLeaveYet.Tmdb;
@@ -26,7 +28,8 @@ namespace Jellyfin.Plugin.DontLeaveYet.Sync;
 /// <param name="TagsChanged">Movies whose tags were updated.</param>
 /// <param name="CollectionsChanged">Collections created or updated.</param>
 /// <param name="TaglinesChanged">Movies whose tagline banner was added, changed or removed.</param>
-public sealed record SyncResult(int Movies, int Flagged, int TagsChanged, int CollectionsChanged, int TaglinesChanged);
+/// <param name="SharedDownloaded">Shared-dataset entries downloaded this run.</param>
+public sealed record SyncResult(int Movies, int Flagged, int TagsChanged, int CollectionsChanged, int TaglinesChanged, int SharedDownloaded = 0);
 
 /// <summary>
 /// Applies credits-scene flags to the library: friendly tags and collections.
@@ -38,6 +41,9 @@ public sealed partial class CreditsSceneSync
     private readonly ILogger _logger;
     private readonly TmdbKeywordClient? _tmdb;
     private readonly string? _keywordCachePath;
+    private readonly DatasetClient? _dataset;
+    private readonly DatasetStore? _datasetStore;
+    private readonly IMediaSegmentManager? _segmentManager;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CreditsSceneSync"/> class.
@@ -47,13 +53,22 @@ public sealed partial class CreditsSceneSync
     /// <param name="logger">Logger.</param>
     /// <param name="tmdb">TMDB client for the API fallback, or null to disable it.</param>
     /// <param name="keywordCachePath">Where to cache TMDB lookups.</param>
+    /// <param name="dataset">Shared dataset client, or null to disable downloads.</param>
+    /// <param name="datasetStore">Where the downloaded dataset is kept.</param>
+    /// <param name="segmentManager">Used to refresh skip segments when shared times change.</param>
     public CreditsSceneSync(
         ILibraryManager libraryManager,
         ICollectionManager collectionManager,
         ILogger logger,
         TmdbKeywordClient? tmdb = null,
-        string? keywordCachePath = null)
+        string? keywordCachePath = null,
+        DatasetClient? dataset = null,
+        DatasetStore? datasetStore = null,
+        IMediaSegmentManager? segmentManager = null)
     {
+        _dataset = dataset;
+        _datasetStore = datasetStore;
+        _segmentManager = segmentManager;
         _libraryManager = libraryManager;
         _collectionManager = collectionManager;
         _logger = logger;
@@ -90,15 +105,29 @@ public sealed partial class CreditsSceneSync
         var fallback = _tmdb is not null && _keywordCachePath is not null && !string.IsNullOrWhiteSpace(config.TmdbApiKey);
         var cache = fallback ? KeywordCache.Load(_keywordCachePath!) : null;
         var local = TimestampStore.Default?.GetAll() ?? new Dictionary<Guid, SceneTimestamps>();
+        var (shared, downloaded) = config.UseSharedDataset
+            ? await RefreshDatasetAsync(movies, cancellationToken).ConfigureAwait(false)
+            : (null, new HashSet<string>());
+        progress.Report(5);
+
+        var segmentsToRefresh = new List<BaseItem>();
         for (var i = 0; i < movies.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var movie = movies[i];
 
-            var scenes = TmdbKeywords.FromTags(movie.Tags);
-            if (local.TryGetValue(movie.Id, out var timestamps))
+            var tmdbId = movie.GetProviderId(MetadataProvider.Tmdb);
+            var scenes = TmdbKeywords.FromTags(movie.Tags).Or(TimestampResolver.SharedFlags(tmdbId, shared));
+            var resolved = TimestampResolver.Resolve(movie.Id, tmdbId, movie.RunTimeTicks, local, shared);
+            if (resolved is not null)
             {
-                scenes = scenes.Or(timestamps.ToFlags());
+                scenes = scenes.Or(resolved.Timestamps.ToFlags());
+            }
+
+            // New or changed shared times: rebuild this movie's skip segments now, not in 12 hours.
+            if (resolved?.Source != TimestampSource.Local && tmdbId is not null && downloaded.Contains(tmdbId))
+            {
+                segmentsToRefresh.Add(movie);
             }
 
             if (!scenes.Any && fallback)
@@ -140,16 +169,86 @@ public sealed partial class CreditsSceneSync
                 await movie.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
             }
 
-            progress.Report(80.0 * (i + 1) / Math.Max(1, movies.Count));
+            progress.Report(5 + (75.0 * (i + 1) / Math.Max(1, movies.Count)));
         }
 
         cache?.Save();
+        await RefreshSegmentsAsync(segmentsToRefresh, cancellationToken).ConfigureAwait(false);
         var collectionsChanged = await SyncCollectionsAsync(wanted, owned, cancellationToken).ConfigureAwait(false);
         progress.Report(100);
 
-        var result = new SyncResult(movies.Count, flagged, tagsChanged, collectionsChanged, taglinesChanged);
-        LogResult(_logger, result.Movies, result.Flagged, result.TagsChanged, result.CollectionsChanged, result.TaglinesChanged);
+        var result = new SyncResult(movies.Count, flagged, tagsChanged, collectionsChanged, taglinesChanged, downloaded.Count);
+        LogResult(_logger, result.Movies, result.Flagged, result.TagsChanged, result.CollectionsChanged, result.TaglinesChanged, result.SharedDownloaded);
         return result;
+    }
+
+    /// <summary>
+    /// Downloads the shared index and the entries for movies in this library that are new or
+    /// changed. Network problems fall back to the last saved snapshot.
+    /// </summary>
+    private async Task<(DatasetSnapshot? Snapshot, HashSet<string> Downloaded)> RefreshDatasetAsync(
+        IReadOnlyList<BaseItem> movies,
+        CancellationToken cancellationToken)
+    {
+        var downloaded = new HashSet<string>(StringComparer.Ordinal);
+        if (_datasetStore is null)
+        {
+            return (null, downloaded);
+        }
+
+        var snapshot = _datasetStore.Load();
+        if (_dataset is null)
+        {
+            return (snapshot, downloaded);
+        }
+
+        try
+        {
+            var index = await _dataset.GetIndexAsync(cancellationToken).ConfigureAwait(false);
+            var libraryIds = movies.Select(m => m.GetProviderId(MetadataProvider.Tmdb)).OfType<string>();
+            var entries = snapshot.Entries
+                .Where(kv => index.Movies.ContainsKey(kv.Key))
+                .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+
+            foreach (var id in snapshot.PlanDownloads(index, libraryIds))
+            {
+                if (!int.TryParse(id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var tmdbId))
+                {
+                    continue;
+                }
+
+                var entry = await _dataset.GetEntryAsync(tmdbId, cancellationToken).ConfigureAwait(false);
+                if (entry is not null)
+                {
+                    entries[id] = entry;
+                    downloaded.Add(id);
+                }
+            }
+
+            snapshot = new DatasetSnapshot(index, entries);
+            _datasetStore.Save(snapshot);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            LogDatasetFailed(_logger, ex);
+        }
+
+        return (snapshot, downloaded);
+    }
+
+    private async Task RefreshSegmentsAsync(List<BaseItem> movies, CancellationToken cancellationToken)
+    {
+        if (_segmentManager is null)
+        {
+            return;
+        }
+
+        foreach (var movie in movies)
+        {
+            await _segmentManager
+                .RunSegmentPluginProviders(movie, _libraryManager.GetLibraryOptions(movie), false, cancellationToken)
+                .ConfigureAwait(false);
+        }
     }
 
     /// <summary>
@@ -249,8 +348,11 @@ public sealed partial class CreditsSceneSync
         return changes.Count;
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Don't Leave Yet: scanned {Movies} movies, {Flagged} with credits scenes, updated tags on {TagsChanged}, changed {CollectionsChanged} collections, updated {TaglinesChanged} taglines")]
-    private static partial void LogResult(ILogger logger, int movies, int flagged, int tagsChanged, int collectionsChanged, int taglinesChanged);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Don't Leave Yet: scanned {Movies} movies, {Flagged} with credits scenes, updated tags on {TagsChanged}, changed {CollectionsChanged} collections, updated {TaglinesChanged} taglines, downloaded {SharedDownloaded} shared entries")]
+    private static partial void LogResult(ILogger logger, int movies, int flagged, int tagsChanged, int collectionsChanged, int taglinesChanged, int sharedDownloaded);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Don't Leave Yet: couldn't download the shared dataset; using the last saved copy")]
+    private static partial void LogDatasetFailed(ILogger logger, Exception ex);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Don't Leave Yet: TMDB rejected the API key; skipping the TMDB fallback for this run")]
     private static partial void LogTmdbKeyRejected(ILogger logger);
