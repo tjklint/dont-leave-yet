@@ -4,13 +4,16 @@ using System.Linq;
 using System.Net.Mime;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Globalization;
 using Jellyfin.Data.Enums;
+using Jellyfin.Plugin.DontLeaveYet.Dataset;
 using Jellyfin.Plugin.DontLeaveYet.Detection;
 using Jellyfin.Plugin.DontLeaveYet.Timestamps;
 using MediaBrowser.Common.Api;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaSegments;
+using MediaBrowser.Model.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -60,6 +63,7 @@ public sealed record TimestampsEntry(Guid ItemId, string Name, SceneTimestamps T
 [Produces(MediaTypeNames.Application.Json)]
 public class TimestampsController : ControllerBase
 {
+    private static readonly string[] NoTimestamps = ["Save timestamps for this movie first."];
     private readonly ILibraryManager _libraryManager;
     private readonly IMediaSegmentManager _segmentManager;
 
@@ -176,6 +180,35 @@ public class TimestampsController : ControllerBase
         }
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Builds the link that shares a movie's saved timestamps with everyone (a pre-filled GitHub issue).
+    /// </summary>
+    /// <param name="itemId">Movie id.</param>
+    /// <returns>The link, or why it can't be shared.</returns>
+    [HttpGet("Share/{itemId}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult<Submission> GetShare([FromRoute] Guid itemId)
+    {
+        var movie = _libraryManager.GetItemById(itemId);
+        if (movie is null)
+        {
+            return NotFound();
+        }
+
+        var timestamps = Store.Get(itemId);
+        if (timestamps is null)
+        {
+            return BadRequest(NoTimestamps);
+        }
+
+        _ = int.TryParse(movie.GetProviderId(MediaBrowser.Model.Entities.MetadataProvider.Tmdb), NumberStyles.None, CultureInfo.InvariantCulture, out var tmdbId);
+        var runtime = (movie.RunTimeTicks ?? 0) / (double)TimeSpan.TicksPerSecond;
+        var (submission, problems) = SubmissionBuilder.Build(tmdbId, movie.Name, movie.ProductionYear, runtime, timestamps);
+        return submission is null ? BadRequest(problems) : Ok(submission);
     }
 
     /// <summary>

@@ -114,6 +114,8 @@
                 </div>
                 <button is="emby-button" type="button" id="DlySaveTimestamps" class="raised block emby-button"><span>Save timestamps</span></button>
                 <button is="emby-button" type="button" id="DlyDeleteTimestamps" class="raised block emby-button"><span>Delete timestamps</span></button>
+                <button is="emby-button" type="button" id="DlyShare" class="raised block emby-button"><span>Share with everyone</span></button>
+                <div class="fieldDescription">Opens a filled-in GitHub issue. Press Submit there and a bot adds your times to the shared list in about a minute. You need a GitHub account.</div>
                 <div id="DlyTimestampsStatus" class="fieldDescription"></div>
             </div>
         </div>
@@ -277,6 +279,24 @@
 
                 page.addEventListener('pageshow', loadTimestamps);
                 page.querySelector('#DlyMovie').addEventListener('change', fillForm);
+
+                page.querySelector('#DlyShare').addEventListener('click', function () {
+                    var id = page.querySelector('#DlyMovie').value;
+                    if (!id) { return; }
+                    // Open the tab now: browsers block popups opened after an await.
+                    var tab = window.open('about:blank', '_blank');
+                    ApiClient.getJSON(ApiClient.getUrl('DontLeaveYet/Share/' + id)).then(function (share) {
+                        if (tab) { tab.opener = null; tab.location.href = share.Url; } else { window.location.href = share.Url; }
+                        status('Opened GitHub. Press "Submit new issue" there to share.');
+                    }, function (err) {
+                        if (tab) { tab.close(); }
+                        if (err && err.json) {
+                            err.json().then(function (problems) { status(problems.join(' ')); }, function () { status('Save timestamps for this movie first.'); });
+                        } else {
+                            status('Save timestamps for this movie first.');
+                        }
+                    });
+                });
 
                 page.querySelector('#DlySaveTimestamps').addEventListener('click', function () {
                     var id = page.querySelector('#DlyMovie').value;
