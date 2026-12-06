@@ -1,0 +1,76 @@
+name: submission
+
+# Turns a "Scene times" issue (opened from the plugin's Share button) into a dataset change.
+# Valid submissions that add a movie, add a cut, or confirm existing times are committed to
+# main straight away. A submission that disagrees with saved times gets the needs-review
+# label; the repo owner adding the "accept" label replaces the saved times with it.
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: dataset
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    if: >-
+      github.event.issue.state == 'open' &&
+      contains(github.event.issue.labels.*.name, 'submission') &&
+      (github.event.action != 'labeled' ||
+        (github.event.label.name == 'accept' && github.event.sender.login == github.repository_owner))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Apply submission
+        id: apply
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ACCEPT: ${{ github.event.action == 'labeled' && '1' || '0' }}
+        run: node tools/dataset/submit.mjs data
+
+      - name: Commit
+        if: steps.apply.outputs.changed == 'true'
+        env:
+          NUMBER: ${{ github.event.issue.number }}
+          OUTCOME: ${{ steps.apply.outputs.outcome }}
+          TMDB_ID: ${{ steps.apply.outputs.tmdb_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "data: $OUTCOME TMDB $TMDB_ID (#$NUMBER)"
+          git push origin HEAD:main
+          # jsDelivr caches @main for hours; ask it to refetch the files that changed.
+          curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/data/index.json" > /dev/null || true
+          curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/data/${TMDB_ID}.json" > /dev/null || true
+
+      - name: Reply
+        if: always() && steps.apply.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          OUTCOME: ${{ steps.apply.outputs.outcome }}
+          COMMITTED: ${{ steps.apply.outputs.changed != 'true' || job.status == 'success' }}
+        run: |
+          if [ "$COMMITTED" != "true" ]; then
+            gh issue comment "$NUMBER" --body "⚠️ The times were valid but saving them failed. A maintainer will take a look."
+            exit 0
+          fi
+          gh issue comment "$NUMBER" --body-file "$RUNNER_TEMP/comment.md"
+          case "$OUTCOME" in
+            added|confirmed|replaced|duplicate) gh issue close "$NUMBER" --reason completed ;;
+            conflict) gh issue edit "$NUMBER" --add-label needs-review ;;
+          esac
