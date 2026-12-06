@@ -46,6 +46,25 @@ public static class LabelPlanner
     }
 
     /// <summary>
+    /// Gets the labels the current settings can produce (one collection each).
+    /// </summary>
+    /// <param name="config">Plugin settings.</param>
+    /// <returns>The active labels.</returns>
+    public static IReadOnlyList<string> ActiveLabels(PluginConfiguration config)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+
+        IEnumerable<string> labels = config.SpoilerSafe
+            ? [config.SpoilerSafeLabel]
+            : [config.MidCreditsLabel, config.PostCreditsLabel];
+
+        return labels
+            .Where(l => !string.IsNullOrWhiteSpace(l))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
     /// Gets every label this plugin may have written, so stale ones can be removed when
     /// settings or flags change.
     /// </summary>
