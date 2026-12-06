@@ -80,6 +80,7 @@
                     <span>Check now</span>
                 </button>
                 <div id="DontLeaveYetRisk" class="fieldDescription"></div>
+                <div id="DontLeaveYetConflicts" class="fieldDescription"></div>
 
                 <h2>Scene timestamps</h2>
                 <p>Tell the plugin where the scenes are, and skip-credits stops right before each one. Times are from the start of the file, like 1:52:30.</p>
@@ -195,7 +196,28 @@
                     ApiClient.getJSON(ApiClient.getUrl('DontLeaveYet/Risk')).then(renderRisk, function () {
                         box.textContent = 'The check failed. See the server log for details.';
                     });
+                    ApiClient.getJSON(ApiClient.getUrl('DontLeaveYet/Conflicts')).then(renderConflicts, function () {
+                        page.querySelector('#DontLeaveYetConflicts').textContent = '';
+                    });
                 });
+
+                function renderConflicts(libraries) {
+                    var box = page.querySelector('#DontLeaveYetConflicts');
+                    box.textContent = '';
+                    libraries.filter(function (l) { return l.NeedsAttention; }).forEach(function (l) {
+                        var p = document.createElement('p');
+                        var parts = [];
+                        if (l.OtherProviders.length) {
+                            parts.push('In "' + l.Library + '", ' + l.OtherProviders.join(', ') + (l.OtherProviders.length === 1 ? ' also marks' : ' also mark') + ' credits and can still cover a scene.');
+                        }
+                        if (!l.OurProviderEnabled) {
+                            parts.push('Don\'t Leave Yet is turned off as a segment provider in "' + l.Library + '", so its skip segments are hidden there.');
+                        }
+                        parts.push('Change this under Dashboard → Libraries → ' + l.Library + ' → Media segment providers.');
+                        p.textContent = parts.join(' ');
+                        box.appendChild(p);
+                    });
+                }
 
                 // Scene timestamps
                 var saved = {};
