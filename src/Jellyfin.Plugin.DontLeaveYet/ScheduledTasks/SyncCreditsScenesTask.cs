@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.DontLeaveYet.Sync;
+using Jellyfin.Plugin.DontLeaveYet.Tmdb;
 using MediaBrowser.Controller.Collections;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Tasks;
@@ -28,12 +31,21 @@ public sealed class SyncCreditsScenesTask : IScheduledTask
     /// <param name="libraryManager">Library manager.</param>
     /// <param name="collectionManager">Collection manager.</param>
     /// <param name="logger">Logger.</param>
+    /// <param name="httpClientFactory">HTTP client factory, for the TMDB fallback.</param>
     public SyncCreditsScenesTask(
         ILibraryManager libraryManager,
         ICollectionManager collectionManager,
-        ILogger<SyncCreditsScenesTask> logger)
+        ILogger<SyncCreditsScenesTask> logger,
+        IHttpClientFactory httpClientFactory)
     {
-        _sync = new CreditsSceneSync(libraryManager, collectionManager, logger);
+        ArgumentNullException.ThrowIfNull(httpClientFactory);
+        var cachePath = Plugin.Instance is null ? null : Path.Combine(Plugin.Instance.DataFolderPath, "tmdb-keywords.json");
+        _sync = new CreditsSceneSync(
+            libraryManager,
+            collectionManager,
+            logger,
+            new TmdbKeywordClient(httpClientFactory.CreateClient()),
+            cachePath);
     }
 
     /// <inheritdoc />

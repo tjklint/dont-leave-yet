@@ -10,6 +10,9 @@ using MediaBrowser.Controller.Collections;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Model.Entities;
+using Jellyfin.Plugin.DontLeaveYet.Tmdb;
+using System.Net.Http;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.DontLeaveYet.Sync;
@@ -32,6 +35,8 @@ public sealed partial class CreditsSceneSync
     private readonly ILibraryManager _libraryManager;
     private readonly ICollectionManager _collectionManager;
     private readonly ILogger _logger;
+    private readonly TmdbKeywordClient? _tmdb;
+    private readonly string? _keywordCachePath;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CreditsSceneSync"/> class.
@@ -39,11 +44,20 @@ public sealed partial class CreditsSceneSync
     /// <param name="libraryManager">Library manager.</param>
     /// <param name="collectionManager">Collection manager.</param>
     /// <param name="logger">Logger.</param>
-    public CreditsSceneSync(ILibraryManager libraryManager, ICollectionManager collectionManager, ILogger logger)
+    /// <param name="tmdb">TMDB client for the API fallback, or null to disable it.</param>
+    /// <param name="keywordCachePath">Where to cache TMDB lookups.</param>
+    public CreditsSceneSync(
+        ILibraryManager libraryManager,
+        ICollectionManager collectionManager,
+        ILogger logger,
+        TmdbKeywordClient? tmdb = null,
+        string? keywordCachePath = null)
     {
         _libraryManager = libraryManager;
         _collectionManager = collectionManager;
         _logger = logger;
+        _tmdb = tmdb;
+        _keywordCachePath = keywordCachePath;
     }
 
     /// <summary>
@@ -72,12 +86,18 @@ public sealed partial class CreditsSceneSync
         });
 
         int flagged = 0, tagsChanged = 0, taglinesChanged = 0;
+        var fallback = _tmdb is not null && _keywordCachePath is not null && !string.IsNullOrWhiteSpace(config.TmdbApiKey);
+        var cache = fallback ? KeywordCache.Load(_keywordCachePath!) : null;
         for (var i = 0; i < movies.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var movie = movies[i];
 
             var scenes = TmdbKeywords.FromTags(movie.Tags);
+            if (!scenes.Any && fallback)
+            {
+                (scenes, fallback) = await LookUpAsync(movie, config.TmdbApiKey, cache!, cancellationToken).ConfigureAwait(false);
+            }
             var labels = LabelPlanner.LabelsFor(scenes, config);
             if (scenes.Any)
             {
@@ -116,12 +136,54 @@ public sealed partial class CreditsSceneSync
             progress.Report(80.0 * (i + 1) / Math.Max(1, movies.Count));
         }
 
+        cache?.Save();
         var collectionsChanged = await SyncCollectionsAsync(wanted, owned, cancellationToken).ConfigureAwait(false);
         progress.Report(100);
 
         var result = new SyncResult(movies.Count, flagged, tagsChanged, collectionsChanged, taglinesChanged);
         LogResult(_logger, result.Movies, result.Flagged, result.TagsChanged, result.CollectionsChanged, result.TaglinesChanged);
         return result;
+    }
+
+    /// <summary>
+    /// Looks a movie up through the TMDB API (cached). Returns whether to keep using the
+    /// fallback this run; a rejected key turns it off so we don't hammer TMDB.
+    /// </summary>
+    private async Task<(CreditsScenes Scenes, bool KeepGoing)> LookUpAsync(
+        BaseItem movie,
+        string apiKey,
+        KeywordCache cache,
+        CancellationToken cancellationToken)
+    {
+        var tmdbId = movie.GetProviderId(MetadataProvider.Tmdb);
+        if (string.IsNullOrWhiteSpace(tmdbId))
+        {
+            return (CreditsScenes.None, true);
+        }
+
+        var now = DateTime.UtcNow;
+        var cached = cache.GetFresh(tmdbId, now);
+        if (cached is not null)
+        {
+            return (TmdbKeywords.FromKeywordIds(cached.KeywordIds), true);
+        }
+
+        try
+        {
+            var ids = await _tmdb!.GetKeywordIdsAsync(tmdbId, apiKey, cancellationToken).ConfigureAwait(false) ?? [];
+            cache.Set(tmdbId, ids, now);
+            return (TmdbKeywords.FromKeywordIds(ids), true);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Unauthorized)
+        {
+            LogTmdbKeyRejected(_logger);
+            return (CreditsScenes.None, false);
+        }
+        catch (HttpRequestException ex)
+        {
+            LogTmdbLookupFailed(_logger, ex, TmdbKeywordClient.Describe(tmdbId));
+            return (CreditsScenes.None, true);
+        }
     }
 
     private async Task<int> SyncCollectionsAsync(
@@ -182,6 +244,12 @@ public sealed partial class CreditsSceneSync
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Don't Leave Yet: scanned {Movies} movies, {Flagged} with credits scenes, updated tags on {TagsChanged}, changed {CollectionsChanged} collections, updated {TaglinesChanged} taglines")]
     private static partial void LogResult(ILogger logger, int movies, int flagged, int tagsChanged, int collectionsChanged, int taglinesChanged);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Don't Leave Yet: TMDB rejected the API key; skipping the TMDB fallback for this run")]
+    private static partial void LogTmdbKeyRejected(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Don't Leave Yet: TMDB lookup failed for {Movie}")]
+    private static partial void LogTmdbLookupFailed(ILogger logger, Exception ex, string movie);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Don't Leave Yet: created collection {Name} with {Count} movies")]
     private static partial void LogCreatedCollection(ILogger logger, string name, int count);
