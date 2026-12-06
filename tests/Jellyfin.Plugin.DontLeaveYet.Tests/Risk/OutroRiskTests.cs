@@ -45,3 +45,32 @@ public class OutroRiskTests
         Assert.Null(OutroRisk.SecondsFromEnd(Post, null, [new SegmentSpan(S(5600), S(6000))]));
     }
 }
+
+public class OutroRiskWithTimestampsTests
+{
+    private static long S(double seconds) => (long)(seconds * TimeSpan.TicksPerSecond);
+
+    [Fact]
+    public void Our_split_outro_ending_at_the_scene_is_not_a_risk()
+    {
+        // Big Buck Bunny: our Outro 8:15-10:18.8, scene starts 10:18.8.
+        Assert.Null(OutroRisk.CoveredSceneSeconds([618.8], [new SegmentSpan(S(495), S(618.8))]));
+    }
+
+    [Fact]
+    public void Another_providers_outro_over_the_scene_is_a_risk()
+    {
+        var covered = OutroRisk.CoveredSceneSeconds(
+            [618.8],
+            [new SegmentSpan(S(495), S(618.8)), new SegmentSpan(S(495), S(634.6))]);
+
+        Assert.NotNull(covered);
+        Assert.Equal(15.8, covered.Value, 1);
+    }
+
+    [Fact]
+    public void Outro_after_the_scene_is_not_a_risk()
+    {
+        Assert.Null(OutroRisk.CoveredSceneSeconds([7100], [new SegmentSpan(S(7200), S(7600))]));
+    }
+}
