@@ -9,7 +9,7 @@
     }
     window.__dontLeaveYet = true;
 
-    var NOTICE_MS = 10000;
+    var NOTICE_MS = 8000; // as long as Jellyfin shows its skip button
     var state = { itemId: null, notice: null, offset: 0, shown: false, lastPos: null, observed: null };
 
     function api() {
@@ -105,59 +105,72 @@
 
     // ---- notice ----
 
-    function style() {
-        if (document.getElementById('dly-style')) {
-            return;
-        }
-        var css = document.createElement('style');
-        css.id = 'dly-style';
-        css.textContent = [
-            '.dly-notice{position:fixed;top:5.5em;right:1.5em;z-index:100000;display:flex;gap:.8em;align-items:center;',
-            'max-width:22em;padding:.9em 1.2em;border-radius:.6em;background:rgba(16,16,16,.88);color:#fff;',
-            'box-shadow:0 .3em 1.2em rgba(0,0,0,.5);border-left:.25em solid #00a4dc;font-size:1.1em;line-height:1.3;',
-            'opacity:0;transform:translateY(-.5em);transition:opacity .3s ease,transform .3s ease;pointer-events:none}',
-            '.dly-notice.dly-show{opacity:1;transform:none}',
-            '.dly-notice .material-icons{font-size:1.8em;color:#00a4dc}',
-            '.dly-notice small{display:block;opacity:.75;font-size:.8em;margin-top:.2em}'
-        ].join('');
-        document.head.appendChild(css);
+    // When Jellyfin shows its skip button, the button itself carries the message ("Skip to the
+    // scene"). When it doesn't (no credits segment), show the message in the same spot, styled like
+    // the button. It must not use the skip-button class itself: Jellyfin finds its button with
+    // querySelector('.skip-button') and would take ours over.
+    var hideTimer = null;
+    var COPIED = ['backgroundColor', 'backgroundImage', 'color', 'border', 'borderRadius', 'boxShadow',
+        'backdropFilter', 'padding', 'fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight',
+        'marginRight', 'gap'];
+
+    function realSkipButtonVisible() {
+        var b = document.querySelector('.skip-button');
+        return !!b && !b.classList.contains('hide') && !b.classList.contains('skip-button-hidden');
     }
 
-    var hideTimer = null;
+    // Measures the theme's skip button with a throwaway copy (added and removed in one go, so
+    // Jellyfin never sees it).
+    function buttonStyle() {
+        var probe = document.createElement('div');
+        probe.className = 'skip-button-container';
+        probe.style.visibility = 'hidden';
+        var button = document.createElement('button');
+        button.className = 'skip-button emby-button';
+        button.textContent = 'x';
+        probe.appendChild(button);
+        document.body.appendChild(probe);
+        var cs = getComputedStyle(button);
+        var style = {};
+        COPIED.forEach(function (k) { style[k] = cs[k]; });
+        var bottom = getComputedStyle(probe).bottom;
+        probe.remove();
+        return { button: style, bottom: bottom };
+    }
 
     function showNotice() {
         var n = state.notice;
-        if (!n) {
+        if (!n || realSkipButtonVisible()) {
             return;
         }
-        style();
 
-        var el = document.querySelector('.dly-notice');
-        if (!el) {
-            el = document.createElement('div');
-            el.className = 'dly-notice';
-            el.setAttribute('role', 'status');
-            el.setAttribute('aria-live', 'polite');
-            document.body.appendChild(el);
+        var container = document.querySelector('.dly-pill-container');
+        if (!container) {
+            var look = buttonStyle();
+            container = document.createElement('div');
+            container.className = 'dly-pill-container';
+            container.style.cssText = 'position:fixed;left:0;right:0;pointer-events:none;z-index:10000;display:flex';
+            container.style.bottom = look.bottom || '8rem';
+            var pill = document.createElement('div');
+            pill.className = 'dly-pill';
+            pill.setAttribute('role', 'status');
+            pill.setAttribute('aria-live', 'polite');
+            Object.keys(look.button).forEach(function (k) { pill.style[k] = look.button[k]; });
+            pill.style.display = 'flex';
+            pill.style.alignItems = 'center';
+            pill.style.width = 'fit-content';
+            pill.style.whiteSpace = 'nowrap';
+            pill.style.marginLeft = 'auto'; // right-aligned like the button (the copied value is in pixels)
+            pill.style.opacity = '0';
+            pill.style.transition = 'opacity .2s ease-out';
+            container.appendChild(pill);
+            document.body.appendChild(container);
         }
 
-        el.textContent = '';
-        var icon = document.createElement('span');
-        icon.className = 'material-icons';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = 'theaters';
-        var text = document.createElement('div');
-        text.textContent = n.Message;
-        if (n.Hint) {
-            var small = document.createElement('small');
-            small.textContent = n.Hint;
-            text.appendChild(small);
-        }
-        el.appendChild(icon);
-        el.appendChild(text);
-
+        var el = container.firstChild;
+        el.textContent = n.Message;
         requestAnimationFrame(function () {
-            el.classList.add('dly-show');
+            el.style.opacity = '1';
         });
         clearTimeout(hideTimer);
         hideTimer = setTimeout(function () {
@@ -167,13 +180,14 @@
 
     function hideNotice(remove) {
         clearTimeout(hideTimer);
-        var el = document.querySelector('.dly-notice');
-        if (!el) {
+        var container = document.querySelector('.dly-pill-container');
+        if (!container) {
             return;
         }
-        el.classList.remove('dly-show');
         if (remove) {
-            el.remove();
+            container.remove();
+        } else {
+            container.firstChild.style.opacity = '0';
         }
     }
 
@@ -197,6 +211,10 @@
         // With known scenes, only while one is still ahead; after the last scene the normal label is right.
         if ((n.Scenes || []).length > 0 && !nextSceneAfter(pos)) {
             return null;
+        }
+        var next = nextSceneAfter(pos);
+        if (n.SkipLandsOnScene && next && next.Type) {
+            return next.Type === 'mid' ? 'Skip to the mid-credits scene' : 'Skip to the post-credits scene';
         }
         return n.SkipLabel;
     }
@@ -246,6 +264,9 @@
             }
         }
 
+        if (realSkipButtonVisible()) {
+            hideNotice(false); // the real button says it now
+        }
         relabel(pos);
     }
 
