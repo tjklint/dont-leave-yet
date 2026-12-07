@@ -9,7 +9,7 @@ public class PluginConfigurationTests
     {
         var config = new PluginConfiguration();
 
-        Assert.True(config.SpoilerSafe);
+        Assert.False(config.SpoilerSafe);
         Assert.True(config.ManageCollections);
         Assert.False(config.AddTagline);
         Assert.Equal(string.Empty, config.TmdbApiKey);

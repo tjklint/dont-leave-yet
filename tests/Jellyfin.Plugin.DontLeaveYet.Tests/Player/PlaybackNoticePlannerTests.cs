@@ -28,15 +28,18 @@ public class PlaybackNoticePlannerTests
         Assert.Equal(495, notice.CreditsStartSec);
         Assert.True(notice.SkipLandsOnScene);
         Assert.Equal(PlaybackNoticePlanner.SkipToScene, notice.SkipLabel);
-        Assert.Equal("Stay after the credits", notice.Message);
+        Assert.Equal("Post-credits scene coming", notice.Message);
     }
 
     [Fact]
-    public void Spoiler_safe_hides_the_scene_type()
+    public void Spoiler_safe_says_nothing_about_the_scene()
     {
-        var notice = PlaybackNoticePlanner.Plan(CreditsScenes.None, Bbb, [], S(634.6), new PluginConfiguration());
+        var notice = PlaybackNoticePlanner.Plan(CreditsScenes.None, Bbb, [new SegmentSpan(S(495), S(618.8))], S(634.6), new PluginConfiguration { SpoilerSafe = true });
 
         Assert.Null(Assert.Single(notice!.Scenes).Type);
+        Assert.Equal(PlaybackNoticePlanner.SkipCredits, notice.SkipLabel);
+        Assert.Null(notice.Message);
+        Assert.True(notice.SkipLandsOnScene); // Skip still stops at the scene
     }
 
     [Fact]

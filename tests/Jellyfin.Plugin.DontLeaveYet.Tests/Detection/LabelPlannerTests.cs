@@ -5,7 +5,7 @@ namespace Jellyfin.Plugin.DontLeaveYet.Tests.Detection;
 
 public class LabelPlannerTests
 {
-    private static readonly PluginConfiguration SpoilerSafe = new();
+    private static readonly PluginConfiguration SpoilerSafe = new() { SpoilerSafe = true };
     private static readonly PluginConfiguration Detailed = new() { SpoilerSafe = false };
 
     [Fact]
@@ -62,7 +62,7 @@ public class LabelPlannerTests
     [Fact]
     public void PlanTags_removes_renamed_labels_via_previous_labels()
     {
-        var config = new PluginConfiguration { SpoilerSafeLabel = "Don't leave yet" };
+        var config = new PluginConfiguration { SpoilerSafe = true, SpoilerSafeLabel = "Don't leave yet" };
         var owned = LabelPlanner.OwnedLabels(config, ["Stay after the credits"]);
         var result = LabelPlanner.PlanTags(["Stay after the credits"], ["Don't leave yet"], owned);
 

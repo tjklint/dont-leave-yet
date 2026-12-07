@@ -8,9 +8,10 @@ namespace Jellyfin.Plugin.DontLeaveYet.Configuration;
 public class PluginConfiguration : BasePluginConfiguration
 {
     /// <summary>
-    /// Gets or sets a value indicating whether visible labels hide the mid/post split and scene count.
+    /// Gets or sets a value indicating whether visible labels hide the mid/post split and scene count,
+    /// and the skip button just says "Skip credits". Off by default.
     /// </summary>
-    public bool SpoilerSafe { get; set; } = true;
+    public bool SpoilerSafe { get; set; }
 
     /// <summary>
     /// Gets or sets the label used for every flagged movie in spoiler-safe mode.
