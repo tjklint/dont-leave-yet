@@ -18,19 +18,18 @@
 
 - **Skip stops at each scene** instead of jumping to the end of the file.
 - **Works with Intro Skipper.** It keeps finding the credits; its skip gets cut at each scene.
-- **The skip button says so:** **Skip to the scene** instead of "Skip Outro" in the web player.
-- **Spoiler-safe by default:** never says mid or post, or how many.
+- **The skip button names the scene:** **Skip to the post-credits scene** instead of "Skip Outro" in the web player.
+- **Spoiler-safe mode** if you'd rather not know: hides mid or post and how many, and the button just says "Skip credits".
 - **Shared scene times,** downloaded for the movies you have. Share yours with one click.
 - **A "Stay after the credits" collection,** from Jellyfin's existing TMDB tags.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/player-notice.png" alt="The Skip to the scene button during the credits"></td>
-    <td width="50%"><img src="docs/media/scout-review.png" alt="dly-scout's review page with thumbnails around the credits start and the post-credits scene"></td>
+    <td width="60%"><img src="docs/media/player-notice.png" alt="The Skip to the scene button during the credits"></td>
+    <td rowspan="2"><img src="docs/media/settings-timestamps.png" alt="Entering scene times on the settings page, with the Share with everyone button"></td>
   </tr>
   <tr>
-    <td><img src="docs/media/settings-timestamps.png" alt="Entering scene times on the settings page, with the Share with everyone button"></td>
-    <td><img src="docs/media/skip-check.png" alt="The skip-credits check listing movies where the skip still jumps past the scene"></td>
+    <td><img src="docs/media/scout-review.png" alt="dly-scout's review page with thumbnails around the credits start and the post-credits scene"></td>
   </tr>
 </table>
 
