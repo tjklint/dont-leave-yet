@@ -5,8 +5,9 @@ makes the skip-credits button stop at the scene instead of jumping past it.
 
 ![Credits start, a "Stay after the credits" notice appears, Skip to the scene lands on the post-credits scene](docs/media/demo.gif)
 
-- **Skip stops at the scene** in every Jellyfin app (web, Android TV, Swiftfin), and keeps working
-  with Intro Skipper: it finds the credits, this makes its skip stop at each scene.
+- **Skip stops at the scene.** It uses Jellyfin's standard skip segments, so the Android TV and
+  iOS apps should behave like the web player (tested in Jellyfin Web so far). It keeps working
+  with Intro Skipper: Intro Skipper finds the credits, and this makes its skip stop at each scene.
 - **The web player says so:** "Stay after the credits" when the credits start, and the button
   reads **Skip to the scene** instead of "Skip Outro".
 - **Spoiler-safe by default:** never says whether it's mid- or post-credits, or how many.
