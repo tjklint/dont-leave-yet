@@ -58,7 +58,8 @@ public class DontLeaveYetController : ControllerBase
                 f.Name,
                 providers,
                 f.LibraryOptions?.DisabledMediaSegmentProviders ?? [],
-                CreditsSceneSegmentProvider.ProviderName))
+                CreditsSceneSegmentProvider.ProviderName,
+                Plugin.Instance?.Configuration.TrimOtherOutros ?? true))
             .ToList();
 
         return Ok(conflicts);
