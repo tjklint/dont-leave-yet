@@ -6,6 +6,7 @@ using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.DontLeaveYet.Dataset;
 using Jellyfin.Plugin.DontLeaveYet.Detection;
+using Jellyfin.Plugin.DontLeaveYet.Segments;
 using Jellyfin.Plugin.DontLeaveYet.Timestamps;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
@@ -77,7 +78,10 @@ public sealed class RiskReportService
                 .GetSegmentsAsync(movie, [MediaSegmentType.Outro], _libraryManager.GetLibraryOptions(movie))
                 .ConfigureAwait(false);
 
-            var spans = outros.Select(s => new SegmentSpan(s.StartTicks, s.EndTicks)).ToList();
+            var spans = SegmentAdjuster.AsServed(
+                outros.Select(s => new SegmentSpan(s.StartTicks, s.EndTicks)).ToList(),
+                timestamps,
+                Plugin.Instance?.Configuration.TrimOtherOutros ?? true);
 
             // Known scene times give an exact answer; otherwise guess from how close the Outro gets to the end.
             var seconds = timestamps is not null
