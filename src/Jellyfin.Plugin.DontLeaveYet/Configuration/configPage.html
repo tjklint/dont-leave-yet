@@ -212,6 +212,7 @@
                         var li = document.createElement('li');
                         var link = document.createElement('a');
                         link.href = '#/details?id=' + m.ItemId;
+                        link.style.color = 'var(--theme-primary-color, #00a4dc)';
                         link.textContent = m.Name + (m.Year ? ' (' + m.Year + ')' : '');
                         li.appendChild(link);
                         list.appendChild(li);

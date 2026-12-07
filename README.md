@@ -1,11 +1,23 @@
 # Don't Leave Yet
 
-A Jellyfin plugin that tells you when a movie has a mid-credits or post-credits scene,
-and (soon) makes the skip-credits button land on the scene instead of jumping past it.
+A Jellyfin plugin for movies with a mid-credits or post-credits scene. It tells you to stay, and it
+makes the skip-credits button stop at the scene instead of jumping past it.
 
-> Work in progress. Targets Jellyfin 12.x (.NET 10).
+![Credits start, a "Stay after the credits" notice appears, Skip to the scene lands on the post-credits scene](docs/media/demo.gif)
 
-## What works today
+- **Skip stops at the scene** in every Jellyfin app (web, Android TV, Swiftfin), and keeps working
+  with Intro Skipper: it finds the credits, this makes its skip stop at each scene.
+- **The web player says so:** "Stay after the credits" when the credits start, and the button
+  reads **Skip to the scene** instead of "Skip Outro".
+- **Spoiler-safe by default:** never says whether it's mid- or post-credits, or how many.
+- **Scene times are shared:** times you enter can be shared with one click, and the plugin
+  downloads everyone else's for the movies you have.
+
+Targets Jellyfin 12.x (.NET 10). [Install](#install) from the plugin repository.
+
+<sub>Screenshots use [Big Buck Bunny](https://peach.blender.org/) (© Blender Foundation, CC BY 3.0).</sub>
+
+## Labels and collections
 
 - Reads the TMDB keyword tags Jellyfin already saves on movies (`aftercreditsstinger`,
   `duringcreditsstinger`). No API key needed.
@@ -46,6 +58,8 @@ TMDB, Intro Skipper's skip can still jump past the scene; the web player warns w
 
 ## In the web player
 
+![The notice and the Skip to the scene button during Big Buck Bunny's credits](docs/media/player-notice.png)
+
 When the credits start in a movie with a scene, the web player shows a short notice ("Stay after the credits") and the skip button says **Skip to the scene** instead of "Skip Outro". If the skip would still jump past the scene (a movie with no scene times yet), the button says **Skip (misses the scene)** instead.
 
 This only works in Jellyfin Web (the browser and the desktop app). Jellyfin has no plugin hook for the player, so the plugin adds a small script to the web client's page; turn it off under **Web player** in the plugin settings. The Android TV and iOS apps still get the skip button that stops at the scene, just without the notice.
@@ -62,6 +76,8 @@ To find times without scrubbing through the credits, run [`dly-scout`](tools/sco
 files. It reads the end of each movie (picture and 5.1 audio), proposes the credits start and any
 scenes, and shows them on a local review page with thumbnails and short clips. Only what you
 confirm gets added.
+
+![dly-scout review page: thumbnails around the credits start and the post-credits scene](docs/media/scout-review.png)
 
 - New movie, new cut, or times that match what's saved: added straight away.
 - Times that disagree with what's saved: labelled `needs-review`. The owner adds `accept` to
