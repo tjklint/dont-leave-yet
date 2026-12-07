@@ -42,21 +42,34 @@ movies. In a time box, **←/→** nudge by a second and **Shift+←/→** by a 
 
 ## How it finds scenes
 
-Every half second of the last quarter of the file, it measures how dark the frame is, how plain the
-background is, and how much hard bright-on-dark edge there is (the strokes of lettering).
+Every half second of the last quarter of the file, it measures:
+
+- **Picture:** how dark the frame is, how plain the background is, and how much hard
+  bright-on-dark edge there is (the strokes of lettering).
+- **Sound (5.1 files):** how loud the center channel is next to the front left and right. Dialogue
+  is mixed to the center; credits music is mostly left and right. So people talking is a scene,
+  even a dark one, and footage with only music over it is a title sequence.
 
 From that, each moment is a **credit card** (lettering on a plain background, including a rolling
-crawl), **titles** (lettering over artwork), **black**, or **picture**.
+crawl), **titles** (lettering or music-only footage), **black**, or **picture**.
 
-- **Credits start:** the first long run of credit cards, extended back over a title sequence and
-  any scene that sits right before it.
+- **Credits start:** the first run of credit cards at least 45 seconds long, extended back over a
+  title sequence and any scene that sits right before it.
 - **Mid-credits scene:** picture between two runs of credits, 8 seconds to 5 minutes long. Shorter
   picture, like photos inside the credits, doesn't count.
-- **Post-credits scene:** picture after the last credits that runs to the end of the file.
+- **Post-credits scene:** picture that ends within 90 seconds of the end of the file (studio logos
+  can follow it).
 
-Tested on The Marvels, Masters of the Universe, Tetris, Big Buck Bunny, Ex Machina and Margin Call.
-It finds scenes to within a few seconds; the credits start can be off by up to a minute when
-the credits open with graphic titles. That's what the review page is for.
+### How well it works
+
+Tested on 13 movies (mostly Marvel, plus Ex Machina, Margin Call, Tetris and Big Buck Bunny), each
+checked by eye against the frames. It found 14 of the 15 scenes it could check, within a few seconds.
+It missed Shang-Chi's mid-credits scene and proposed 5 extra "scenes", mostly scored endings
+or epilogue cards. The credits start is usually right, but can be minutes early when a movie ends on a
+long scored montage. That's why every result goes through the review page.
+
+After changing `detect.py`, `python3 -m dly_scout redetect` re-runs detection on saved scans without
+reading the video again.
 
 ```bash
 python3 -m unittest discover -s tests -t .
