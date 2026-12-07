@@ -50,9 +50,21 @@ Install **Don't Leave Yet** from the catalog and restart.
 
 Skip only stops at a scene when the plugin knows where it is. Times come from the settings page (yours always win) or the [shared list](data/). **Share with everyone** on the settings page sends yours to the list.
 
-To find times without scrubbing, run [dly-scout](tools/scout) on your own files. It proposes the times and you confirm each one on a local page.
-
 The notice only shows in Jellyfin Web. Skip uses Jellyfin's standard segments, so other apps should stop at the scene too, but they're untested.
+
+## dly-scout
+
+Finds scene times in your own movie files so you don't have to scrub through the credits. It reads the end of each movie (picture and 5.1 audio), proposes the credits start and each scene, and you confirm them on a local review page. Python + ffmpeg, in [`tools/scout`](tools/scout).
+
+```bash
+cd tools/scout
+python3 -m dly_scout jellyfin --path-map /media=/your/media   # scan flagged movies
+python3 -m dly_scout review                                   # confirm the times
+```
+
+## Contributing
+
+Scene times help the most: share them from the settings page or with dly-scout. Bugs and ideas go in [issues](https://github.com/tjklint/dont-leave-yet/issues). Reports from Android TV and iOS are especially welcome: does Skip stop at the scene there?
 
 ## Develop
 
