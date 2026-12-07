@@ -58,6 +58,11 @@ plus `data/index.json`). It contains only timestamps people measured themselves.
 Sharing takes one click: the plugin's **Share** button opens a pre-filled issue, and a bot checks
 it and adds it within a minute. Nobody has to copy anything by hand.
 
+To find times without scrubbing through the credits, run [`dly-scout`](tools/scout) on your own
+files. It reads the end of each movie (picture and 5.1 audio), proposes the credits start and any
+scenes, and shows them on a local review page with thumbnails and short clips. Only what you
+confirm gets added.
+
 - New movie, new cut, or times that match what's saved: added straight away.
 - Times that disagree with what's saved: labelled `needs-review`. The owner adds `accept` to
   take the new times, or closes the issue to keep the old ones.

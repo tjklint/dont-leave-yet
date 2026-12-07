@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dly-scout review</title>
+<style>
+  :root { --bg:#101010; --panel:#1c1c1c; --line:#2c2c2c; --text:#eee; --muted:#9a9a9a; --accent:#00a4dc; --ok:#4caf50; --warn:#e0a000; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--text); display:grid; grid-template-columns:260px 1fr; height:100vh; }
+  aside { border-right:1px solid var(--line); overflow:auto; }
+  aside h1 { font-size:15px; margin:0; padding:14px 16px; border-bottom:1px solid var(--line); }
+  aside button { display:block; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); color:var(--text); padding:10px 16px; cursor:pointer; font:inherit; }
+  aside button.on { background:var(--panel); box-shadow: inset 3px 0 var(--accent); }
+  aside small { display:block; color:var(--muted); }
+  .saved small { color:var(--ok); } .skipped small { color:var(--muted); }
+  main { overflow:auto; padding:20px 28px 80px; }
+  h2 { margin:0 0 2px; }
+  .meta { color:var(--muted); margin-bottom:18px; }
+  .row { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin-bottom:12px; }
+  .row header { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  .row header b { min-width:110px; }
+  input, select { background:#000; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:5px 8px; font:inherit; }
+  input.time { width:110px; font-variant-numeric:tabular-nums; }
+  input.time:focus { outline:2px solid var(--accent); }
+  button.small { background:#2a2a2a; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:4px 8px; cursor:pointer; font:inherit; }
+  button.small:hover { border-color:var(--accent); }
+  .conf { color:var(--muted); font-size:13px; }
+  .frames { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; }
+  .frames figure { margin:0; cursor:pointer; text-align:center; }
+  .frames img { width:100%; aspect-ratio:16/9; object-fit:cover; background:#000; border:2px solid transparent; border-radius:4px; display:block; }
+  .frames figure.mid img { border-color:var(--accent); }
+  .frames figcaption { color:var(--muted); font-size:12px; }
+  video { width:480px; max-width:100%; margin-top:8px; border-radius:4px; display:none; background:#000; }
+  .scene-pair { display:grid; gap:10px; }
+  .scene-pair .row { margin:0; background:#151515; }
+  .actions { position:fixed; bottom:0; left:260px; right:0; background:#0b0b0b; border-top:1px solid var(--line); padding:10px 28px; display:flex; gap:10px; align-items:center; }
+  .actions button { font:inherit; padding:8px 16px; border-radius:6px; border:0; cursor:pointer; }
+  .primary { background:var(--accent); color:#fff; } .secondary { background:#2a2a2a; color:var(--text); }
+  .hint { color:var(--muted); font-size:13px; margin-left:auto; }
+  .status { color:var(--ok); }
+  .err { color:#ff6b6b; }
+  @media (max-width: 800px) { body { grid-template-columns:1fr; } aside { max-height:30vh; } .actions { left:0; } }
+</style>
+</head>
+<body>
+<aside><h1>dly-scout</h1><div id="list"></div></aside>
+<main id="main"><p>Loading…</p></main>
+<div class="actions">
+  <button class="primary" id="save">Save (Enter)</button>
+  <button class="secondary" id="none">No scene (N)</button>
+  <button class="secondary" id="skip">Skip (S)</button>
+  <span id="status"></span>
+  <span class="hint">J/K next/prev · in a time box: ←/→ ±1 s, Shift ±0.1 s</span>
+</div>
+<script>
+let movies = [], current = null, form = null;
+
+const $ = (sel, el = document) => el.querySelector(sel);
+const fmt = (s) => {
+  if (s == null || isNaN(s)) return '';
+  const neg = s < 0; s = Math.abs(s);
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = (s % 60).toFixed(1).padStart(4, '0');
+  return (neg ? '-' : '') + (h ? `${h}:${String(m).padStart(2, '0')}` : m) + ':' + sec;
+};
+const parse = (t) => {
+  t = String(t).trim();
+  if (!t) return null;
+  if (!/^\d+(:\d{1,2}){0,2}(\.\d+)?$/.test(t)) return NaN;
+  return t.split(':').reduce((a, p) => a * 60 + parseFloat(p), 0);
+};
+
+async function load() {
+  movies = await (await fetch('/api/movies')).json();
+  renderList();
+  if (!current && movies.length) open(movies[0].id);
+  if (!movies.length) $('#main').innerHTML = '<p>No scans yet. Run <code>python3 -m dly_scout jellyfin</code> first.</p>';
+}
+
+function renderList() {
+  const list = $('#list');
+  list.textContent = '';
+  for (const m of movies) {
+    const b = document.createElement('button');
+    b.className = (m.id === current ? 'on ' : '') + m.status;
+    b.textContent = m.title + (m.year ? ` (${m.year})` : '');
+    const small = document.createElement('small');
+    const found = m.scenes.map((s) => s.type).join(' + ') || 'no scene found';
+    small.textContent = m.status === 'pending' ? found : m.status;
+    b.appendChild(small);
+    b.onclick = () => open(m.id);
+    list.appendChild(b);
+  }
+}
+
+function open(id) {
+  current = id;
+  const m = movies.find((x) => x.id === id);
+  const src = m.reviewed || m;
+  form = {
+    credits: src.creditsStartSec,
+    scenes: src.scenes.map((s) => ({ type: s.type, start: s.startSec, end: s.endSec, confidence: s.confidence })),
+  };
+  status('');
+  renderList();
+  render(m);
+}
+
+function render(m) {
+  const main = $('#main');
+  main.textContent = '';
+  const h = document.createElement('h2');
+  h.textContent = m.title + (m.year ? ` (${m.year})` : '');
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  const tmdb = m.flags && (m.flags.mid || m.flags.post)
+    ? 'TMDB says: ' + [m.flags.mid && 'mid-credits', m.flags.post && 'post-credits'].filter(Boolean).join(' and ') + ' scene'
+    : 'TMDB has no scene keywords';
+  meta.textContent = `Runtime ${fmt(m.runtimeSec)} · ${tmdb} · TMDB ${m.tmdbId}`;
+  main.append(h, meta);
+
+  main.appendChild(timeRow(m, 'Credits start', () => form.credits, (v) => (form.credits = v), m.creditsConfidence));
+
+  form.scenes.forEach((s, i) => {
+    const box = document.createElement('div');
+    box.className = 'row';
+    const head = document.createElement('header');
+    const sel = document.createElement('select');
+    for (const t of ['mid', 'post']) sel.add(new Option(t === 'mid' ? 'Mid-credits scene' : 'Post-credits scene', t, false, s.type === t));
+    sel.onchange = () => (s.type = sel.value);
+    const remove = button('Remove', () => { form.scenes.splice(i, 1); render(m); });
+    head.append(sel, remove);
+    if (s.confidence != null) head.append(span(`found with ${Math.round(s.confidence * 100)}% confidence`, 'conf'));
+    const pair = document.createElement('div');
+    pair.className = 'scene-pair';
+    pair.append(
+      timeRow(m, 'Starts', () => s.start, (v) => (s.start = v)),
+      timeRow(m, 'Ends', () => s.end, (v) => (s.end = v)),
+    );
+    box.append(head, pair);
+    main.appendChild(box);
+  });
+
+  main.appendChild(button('+ Add a scene', () => {
+    const last = form.scenes.length ? form.scenes[form.scenes.length - 1].end : (form.credits ?? m.runtimeSec - 120);
+    form.scenes.push({ type: 'post', start: Math.min(last + 30, m.runtimeSec - 20), end: m.runtimeSec - 5 });
+    render(m);
+  }));
+}
+
+function timeRow(m, label, get, set, confidence) {
+  const box = document.createElement('div');
+  box.className = 'row';
+  const head = document.createElement('header');
+  const b = document.createElement('b');
+  b.textContent = label;
+  const input = document.createElement('input');
+  input.className = 'time';
+  input.value = fmt(get());
+  const frames = document.createElement('div');
+  frames.className = 'frames';
+  const video = document.createElement('video');
+  video.controls = true;
+  let clipStart = 0;
+
+  const update = (v, redraw = true) => {
+    set(v);
+    input.value = fmt(v);
+    if (redraw) drawFrames();
+  };
+  input.onchange = () => {
+    const v = parse(input.value);
+    if (Number.isNaN(v)) { input.classList.add('err'); return; }
+    input.classList.remove('err');
+    update(v);
+  };
+  input.onkeydown = (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const step = (e.shiftKey ? 0.1 : 1) * (e.key === 'ArrowLeft' ? -1 : 1);
+    update(Math.max(0, Math.round(((get() ?? 0) + step) * 10) / 10));
+  };
+
+  head.append(b, input,
+    button('−1 s', () => update(Math.max(0, (get() ?? 0) - 1))),
+    button('+1 s', () => update((get() ?? 0) + 1)),
+    button('▶ Clip', () => {
+      clipStart = Math.max(0, (get() ?? 0) - 3);
+      video.src = `/api/clip?id=${m.id}&t=${get() ?? 0}`;
+      video.style.display = 'block';
+      video.play();
+    }),
+    button('Use clip time', () => { if (video.src) update(Math.round((clipStart + video.currentTime) * 10) / 10); }),
+  );
+  if (confidence != null) head.append(span(`found with ${Math.round(confidence * 100)}% confidence`, 'conf'));
+  if (get() == null) head.append(span('not found: type a time or leave empty', 'conf'));
+
+  function drawFrames() {
+    frames.textContent = '';
+    const t = get();
+    if (t == null) return;
+    for (const d of [-4, -2, -1, 0, 1, 2, 4]) {
+      const fig = document.createElement('figure');
+      if (d === 0) fig.className = 'mid';
+      const img = document.createElement('img');
+      img.loading = 'lazy';
+      img.src = `/api/frame?id=${m.id}&t=${(t + d).toFixed(1)}`;
+      const cap = document.createElement('figcaption');
+      cap.textContent = d === 0 ? fmt(t) : (d > 0 ? '+' : '') + d + ' s';
+      fig.append(img, cap);
+      fig.onclick = () => update(Math.round((t + d) * 10) / 10);
+      frames.appendChild(fig);
+    }
+  }
+  drawFrames();
+  box.append(head, frames, video);
+  return box;
+}
+
+function button(text, onclick) {
+  const b = document.createElement('button');
+  b.className = 'small';
+  b.type = 'button';
+  b.textContent = text;
+  b.onclick = onclick;
+  return b;
+}
+function span(text, cls) { const s = document.createElement('span'); s.className = cls; s.textContent = text; return s; }
+function status(text, bad) { const s = $('#status'); s.textContent = text; s.className = bad ? 'err' : 'status'; }
+
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+async function save(noScene) {
+  const scenes = noScene ? [] : form.scenes.map((s) => ({ type: s.type, startSec: s.start, endSec: s.end }));
+  for (const s of scenes) {
+    if (!(s.endSec > s.startSec)) return status('A scene must end after it starts.', true);
+    if (form.credits != null && s.startSec < form.credits) return status('A scene starts before the credits.', true);
+  }
+  try {
+    await post('/api/save', { id: current, creditsStartSec: form.credits, scenes });
+    status(noScene ? 'Saved as "no scene".' : 'Saved.');
+    next();
+  } catch (e) { status(e.message, true); }
+}
+
+async function next(dir = 1) {
+  await load();
+  const i = movies.findIndex((m) => m.id === current);
+  const pending = movies.filter((m) => m.status === 'pending');
+  const target = dir > 0 ? (pending.find((m) => m.id !== current) || movies[i]) : movies[Math.max(0, i - 1)];
+  if (target) open(target.id);
+}
+
+$('#save').onclick = () => save(false);
+$('#none').onclick = () => save(true);
+$('#skip').onclick = async () => { await post('/api/skip', { id: current }); status('Skipped.'); next(); };
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, select')) { if (e.key === 'Enter' && e.target.matches('input')) e.target.dispatchEvent(new Event('change')); return; }
+  if (e.key === 'Enter') save(false);
+  else if (e.key === 'n') save(true);
+  else if (e.key === 's') $('#skip').click();
+  else if (e.key === 'j') next(1);
+  else if (e.key === 'k') next(-1);
+});
+load();
+</script>
+</body>
+</html>
