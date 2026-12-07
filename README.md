@@ -16,12 +16,12 @@
 
 ## What you get
 
-- **Skip stops at the scene.** The credits are split around each scene, so Skip lands on the mid-credits scene, then on the post-credits scene, instead of jumping to the end of the file.
-- **Works with Intro Skipper, not instead of it.** Intro Skipper (or TheIntroDB) keeps finding the credits; this cuts its skip at each scene as apps load it. Its own data is never edited.
-- **The web player tells you.** "Stay after the credits" when the credits start, and the button reads **Skip to the scene** instead of "Skip Outro".
-- **Spoiler-safe by default.** It never says whether a scene is mid- or post-credits, or how many there are. Turn that off for detailed labels.
-- **Shared scene times.** Type times in once and share them with one click; the plugin downloads everyone else's for the movies you have, matched to your cut (extended editions and PAL speedups included).
-- **A "Stay after the credits" collection and tag,** from the TMDB keywords Jellyfin already saves. No API key needed.
+- **Skip stops at each scene** instead of jumping to the end of the file.
+- **Works with Intro Skipper.** It keeps finding the credits; its skip gets cut at each scene.
+- **A notice in the web player** when the credits start, and a **Skip to the scene** button.
+- **Spoiler-safe by default:** never says mid or post, or how many.
+- **Shared scene times,** downloaded for the movies you have. Share yours with one click.
+- **A "Stay after the credits" collection,** from Jellyfin's existing TMDB tags.
 
 <table>
   <tr>
@@ -34,7 +34,7 @@
   </tr>
 </table>
 
-<sub>Screenshots use [Big Buck Bunny](https://peach.blender.org/) (© Blender Foundation, CC BY 3.0).</sub>
+<sub>Screenshots: [Big Buck Bunny](https://peach.blender.org/), © Blender Foundation, CC BY 3.0.</sub>
 
 ## Install
 
@@ -44,59 +44,25 @@ Needs **Jellyfin 12.0+**. In *Dashboard → Plugins → Repositories*, add:
 https://raw.githubusercontent.com/tjklint/dont-leave-yet/main/manifest.json
 ```
 
-Install **Don't Leave Yet** from the catalog (under Movies & Shows) and restart. Updates show up in the same place. Or unzip the DLL from a [release](https://github.com/tjklint/dont-leave-yet/releases) into `<config>/plugins/DontLeaveYet/` and restart.
+Install **Don't Leave Yet** from the catalog and restart.
 
-## Use
+## Scene times
 
-It works out of the box: flagged movies get the tag and collection on the first run (at startup, daily, or **Run now**), and shared scene times download for the movies you have.
+Skip only stops at a scene when the plugin knows where it is. Times come from the settings page (yours always win) or the [shared list](data/). **Share with everyone** on the settings page sends yours to the list.
 
-**Scene times** are what make Skip stop at a scene. A movie gets them from, in order:
+To find times without scrubbing, run [dly-scout](tools/scout) on your own files. It proposes the times and you confirm each one on a local page.
 
-1. Times you type in on the settings page (*Scene timestamps*). These always win.
-2. The [shared list](data/), downloaded automatically.
-
-Without times, the movie is still flagged and labelled, but another plugin's skip can jump past the scene. The web player then says **Skip (misses the scene)**, and the **Skip-credits check** on the settings page lists those movies.
-
-**Other skip plugins:** leave Intro Skipper on. *Make other plugins' skip stop at the scene* (on by default) cuts every plugin's credits segment at known scenes as apps load them, and joins overlapping segments so Skip shows once. Turn it off and their segments come back untouched.
-
-**The web player notice** works in Jellyfin Web (browser and desktop app). Jellyfin has no plugin hook for the player, so the plugin adds one small script to the web client's page; turn it off under *Web player*. The skip segments themselves are standard, so the Android TV and iOS apps should stop at the scene too, but so far that's only been tested in Jellyfin Web.
-
-**Labels:** a *Stay after the credits* tag and collection, or separate *Mid-credits scene* / *Post-credits scene* labels with spoiler-safe mode off. An optional tagline banner (off by default) puts the label in front of the movie's tagline on web and Swiftfin. TMDB missed one? Add the tag `aftercreditsstinger` or `duringcreditsstinger` to the movie and press **Run now**. If your TMDb plugin excludes tags, add a TMDB API key in the settings instead.
-
-## Share scene times
-
-Press **Share with everyone** under a movie's times. It opens a pre-filled GitHub issue; submit it, and a bot checks the times and adds them to the shared list within a minute, live for everyone within a few hours. Times that disagree with what's saved wait for a maintainer.
-
-### Find them automatically with dly-scout
-
-[`dly-scout`](tools/scout) reads the end of your own movie files and proposes the credits start and every scene, so you don't have to scrub through the credits. It looks at the picture (lettering, plain backgrounds) and the 5.1 audio: dialogue sits in the center channel and credits music doesn't, which separates a dark scene from the credits. A local review page shows thumbnails and a 6-second clip at each time; nothing is shared until you confirm it.
-
-```bash
-cd tools/scout
-python3 -m dly_scout jellyfin --path-map /media=/mnt/storage/media   # scans flagged movies, ~2.5 min each
-python3 -m dly_scout review                                         # confirm or nudge each time
-node ../dataset/add.mjs --contributor <you> --data ../../data scout-out/*.submission.json
-```
+The notice only shows in Jellyfin Web. Skip uses Jellyfin's standard segments, so other apps should stop at the scene too, but they're untested.
 
 ## Develop
 
-.NET 10 SDK, Node 20+, Python 3.11+ with numpy, and ffmpeg.
-
 ```bash
-dotnet build -c Release && dotnet test -c Release        # the plugin
-(cd tools/dataset && node --test)                        # dataset checks and the submission bot
+dotnet test -c Release
+(cd tools/dataset && node --test)
 (cd tools/scout && python3 -m unittest discover -s tests -t .)
 ```
 
-Push a tag like `v0.5.0` to release: the `release` workflow tests, builds, attaches the zip to a GitHub release and adds the version to `manifest.json`, with a changelog from the `feat:` and `fix:` commits. The [spec](docs/spec.md) has the design notes and verified Jellyfin 12.x behaviour.
-
-## Contributing
-
-Scene times are the most useful contribution: share them from the plugin or with dly-scout. Bugs and ideas go in [issues](https://github.com/tjklint/dont-leave-yet/issues), and especially reports from Android TV and iOS: does Skip stop at the scene there?
-
-## Sponsors
-
-If Don't Leave Yet saved you from missing a scene, you can [sponsor me on GitHub](https://github.com/sponsors/tjklint). ❤️
+Push a `v*` tag to release. Design notes are in the [spec](docs/spec.md).
 
 ## License
 
