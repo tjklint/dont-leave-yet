@@ -32,14 +32,21 @@ Enter scene timestamps on the settings page (credits start, mid- and post-credit
 The plugin then provides **Outro segments that end right before each scene**, so the Skip
 button in every Jellyfin app (web, Android TV, Swiftfin) lands on the scene instead of past it.
 
-Jellyfin shows every segment provider's segments side by side and can't let one provider
-shorten another's. If another plugin (Intro Skipper, TheIntroDB) also marks credits, its
-segment can still cover the scene. For movie libraries, turn the other provider off under
-Library → Media segment providers, or use the Skip-credits check to see which movies are affected.
+### Works with Intro Skipper
+
+Keep Intro Skipper (or TheIntroDB) on. It finds where the credits start; Don't Leave Yet makes
+its skip stop at the scene. When a player loads a movie's skip segments, every Outro is cut
+around the known scenes, and overlapping Outros from two plugins become one so Skip shows once.
+Intro Skipper's stored segments are never edited, so turning off "Make other plugins' skip stop
+at the scene" puts everything back.
+
+This needs scene times (typed in or from the shared list). For movies that are only flagged by
+TMDB, Intro Skipper's skip can still jump past the scene; the web player warns with
+"Skip (misses the scene)", and the Skip-credits check on the settings page lists them.
 
 ## In the web player
 
-When the credits start in a movie with a scene, the web player shows a short notice ("Stay after the credits") and the skip button says **Skip to the scene** instead of "Skip Outro". If another plugin's skip segment would jump past the scene, the button says **Skip (misses the scene)** instead.
+When the credits start in a movie with a scene, the web player shows a short notice ("Stay after the credits") and the skip button says **Skip to the scene** instead of "Skip Outro". If the skip would still jump past the scene (a movie with no scene times yet), the button says **Skip (misses the scene)** instead.
 
 This only works in Jellyfin Web (the browser and the desktop app). Jellyfin has no plugin hook for the player, so the plugin adds a small script to the web client's page; turn it off under **Web player** in the plugin settings. The Android TV and iOS apps still get the skip button that stops at the scene, just without the notice.
 
