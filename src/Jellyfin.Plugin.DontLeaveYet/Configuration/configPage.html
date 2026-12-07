@@ -13,9 +13,9 @@
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input id="SpoilerSafe" type="checkbox" is="emby-checkbox" />
-                            <span>Spoiler-safe labels</span>
+                            <span>Spoiler-safe mode</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Show one label for every flagged movie, without saying whether the scene is mid- or post-credits, or how many there are.</div>
+                        <div class="fieldDescription checkboxFieldDescription">Hides whether a scene is mid- or post-credits, and how many there are. The skip button just says "Skip credits".</div>
                     </div>
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="SpoilerSafeLabel">Spoiler-safe label</label>
@@ -36,55 +36,55 @@
                             <input id="ManageCollections" type="checkbox" is="emby-checkbox" />
                             <span>Collections</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Keep a collection of flagged movies. Collections show on every Jellyfin app.</div>
+                        <div class="fieldDescription checkboxFieldDescription">A collection of every movie with a scene.</div>
                     </div>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input id="AddTags" type="checkbox" is="emby-checkbox" />
                             <span>Tags</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Add a tag so you can filter your library by it.</div>
+                        <div class="fieldDescription checkboxFieldDescription">A tag you can filter your library by.</div>
                     </div>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input id="AddTagline" type="checkbox" is="emby-checkbox" />
                             <span>Tagline banner</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Put the label in the movie's tagline, shown under the title on web and Swiftfin. This edits movie metadata.</div>
+                        <div class="fieldDescription checkboxFieldDescription">Adds the label to the movie's tagline. Edits metadata.</div>
                     </div>
 
                     <h2>Shared scene times</h2>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input id="UseSharedDataset" type="checkbox" is="emby-checkbox" />
-                            <span>Use scene times shared by other people</span>
+                            <span>Use shared scene times</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Downloads timestamps for the movies you have, so skip-credits stops at the scene without you typing anything. Times you enter below always win.</div>
+                        <div class="fieldDescription checkboxFieldDescription">Download scene times other people shared. Yours always win.</div>
                     </div>
 
                     <h2>Web player</h2>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input id="ShowPlayerNotice" type="checkbox" is="emby-checkbox" />
-                            <span>Tell the web player about the scene</span>
+                            <span>Name the scene on the skip button</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">In the web player, the skip button says "Skip to the scene" during the credits. If there's no skip button, "Stay after the credits" shows in its place. Follows spoiler-safe mode. Reload the web page after changing this.</div>
+                        <div class="fieldDescription checkboxFieldDescription">The skip button names the scene it skips to. Reload the page after changing this.</div>
                     </div>
 
                     <h2>Other skip plugins</h2>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input id="TrimOtherOutros" type="checkbox" is="emby-checkbox" />
-                            <span>Make other plugins' skip stop at the scene</span>
+                            <span>Make other plugins' skip stop at scenes</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Keep Intro Skipper (or TheIntroDB) finding the credits. For movies with scene times, their skip-credits segment is cut at each scene as players load it. Their own data isn't changed, so turning this off undoes it.</div>
+                        <div class="fieldDescription checkboxFieldDescription">Cuts Intro Skipper's (or TheIntroDB's) skip at each scene. Their data isn't changed.</div>
                     </div>
 
                     <h2>TMDB fallback</h2>
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="TmdbApiKey">TMDB API key (optional)</label>
                         <input id="TmdbApiKey" type="password" is="emby-input" autocomplete="off" />
-                        <div class="fieldDescription">Only needed if your movies don't have TMDB keyword tags, for example when "Exclude tags" is on in the TMDb plugin.</div>
+                        <div class="fieldDescription">Only needed if your movies have no TMDB keyword tags.</div>
                     </div>
 
                     <div>
@@ -95,14 +95,14 @@
                 </form>
 
                 <h2>Update now</h2>
-                <p>Runs automatically at startup and once a day. Run it now after changing settings or tagging a movie.</p>
+                <p>Runs at startup and daily.</p>
                 <button is="emby-button" type="button" id="DontLeaveYetRunNow" class="raised block emby-button">
                     <span>Run now</span>
                 </button>
                 <div class="fieldDescription" id="DontLeaveYetLastRun"></div>
 
                 <h2>Skip-credits check</h2>
-                <p>Movies with a credits scene where another plugin's skip-credits segment runs to the end of the file. Pressing Skip on these jumps straight past the scene.</p>
+                <p>Finds movies where Skip still jumps past the scene.</p>
                 <button is="emby-button" type="button" id="DontLeaveYetCheckRisk" class="raised block emby-button">
                     <span>Check now</span>
                 </button>
@@ -110,7 +110,7 @@
                 <div id="DontLeaveYetConflicts" class="fieldDescription"></div>
 
                 <h2>Scene timestamps</h2>
-                <p>Tell the plugin where the scenes are, and skip-credits stops right before each one. Times are from the start of the file, like 1:52:30.</p>
+                <p>Times from the start of the file, like 1:52:30.</p>
                 <div class="selectContainer">
                     <label class="selectLabel" for="DlyMovie">Movie</label>
                     <select is="emby-select" id="DlyMovie" class="emby-select-withcolor emby-select"></select>
@@ -118,7 +118,7 @@
                 <div class="inputContainer">
                     <label class="inputLabel inputLabelUnfocused" for="DlyCreditsStart">Credits start</label>
                     <input id="DlyCreditsStart" type="text" is="emby-input" placeholder="1:52:30" />
-                    <div class="fieldDescription">Where the credits begin. Needed for the skip-credits button.</div>
+                    <div class="fieldDescription">Needed for the skip button.</div>
                 </div>
                 <div class="inputContainer">
                     <label class="inputLabel inputLabelUnfocused" for="DlyMidStart">Mid-credits scene (start, end)</label>
@@ -133,7 +133,7 @@
                 <button is="emby-button" type="button" id="DlySaveTimestamps" class="raised block emby-button"><span>Save timestamps</span></button>
                 <button is="emby-button" type="button" id="DlyDeleteTimestamps" class="raised block emby-button"><span>Delete timestamps</span></button>
                 <button is="emby-button" type="button" id="DlyShare" class="raised block emby-button"><span>Share with everyone</span></button>
-                <div class="fieldDescription">Opens a filled-in GitHub issue. Press Submit there and a bot adds your times to the shared list in about a minute. You need a GitHub account.</div>
+                <div class="fieldDescription">Opens a filled-in GitHub issue. Submit it and a bot adds your times within a minute.</div>
                 <div id="DlyTimestampsStatus" class="fieldDescription"></div>
             </div>
         </div>
@@ -201,12 +201,19 @@
                     var box = page.querySelector('#DontLeaveYetRisk');
                     box.textContent = '';
                     if (!movies.length) {
-                        box.textContent = 'No problems found. Skip-credits won\'t jump past any known scene.';
+                        box.textContent = 'All good: Skip stops at every known scene.';
                         return;
                     }
-                    var heading = document.createElement('p');
-                    heading.textContent = 'Skip-credits jumps past the scene in ' + movies.length + (movies.length === 1 ? ' movie:' : ' movies:');
-                    box.appendChild(heading);
+                    var line = document.createElement('div');
+                    line.textContent = movies.length + (movies.length === 1 ? ' movie still skips past its scene' : ' movies still skip past their scene') + '. Add scene times to fix it. ';
+                    var details = document.createElement('details');
+                    details.style.display = 'inline';
+                    var summary = document.createElement('summary');
+                    summary.textContent = 'Show which';
+                    summary.style.display = 'inline';
+                    summary.style.cursor = 'pointer';
+                    summary.style.color = 'var(--theme-primary-color, #00a4dc)';
+                    details.appendChild(summary);
                     var list = document.createElement('ul');
                     movies.forEach(function (m) {
                         var li = document.createElement('li');
@@ -217,7 +224,9 @@
                         li.appendChild(link);
                         list.appendChild(li);
                     });
-                    box.appendChild(list);
+                    details.appendChild(list);
+                    line.appendChild(details);
+                    box.appendChild(line);
                 }
 
                 page.querySelector('#DontLeaveYetCheckRisk').addEventListener('click', function () {
@@ -234,19 +243,11 @@
                 function renderConflicts(libraries) {
                     var box = page.querySelector('#DontLeaveYetConflicts');
                     box.textContent = '';
-                    libraries.forEach(function (l) {
-                        var parts = [];
-                        if (l.OtherProviders.length && l.TrimsOthers) {
-                            parts.push('In "' + l.Library + '", ' + l.OtherProviders.join(', ') + ' also ' + (l.OtherProviders.length === 1 ? 'marks' : 'mark') + ' credits. That\'s fine: for movies with scene times, the skip is cut at the scene.');
-                        } else if (l.OtherProviders.length) {
-                            parts.push('In "' + l.Library + '", ' + l.OtherProviders.join(', ') + (l.OtherProviders.length === 1 ? ' also marks' : ' also mark') + ' credits and can still cover a scene. Turn on "Make other plugins\' skip stop at the scene" above.');
-                        }
-                        if (l.NeedsAttention && !l.OurProviderEnabled) {
-                            parts.push('No skip-credits provider is on in "' + l.Library + '". Turn one on under Dashboard → Libraries → ' + l.Library + ' → Media segment providers.');
-                        }
-                        if (!parts.length) { return; }
+                    libraries.filter(function (l) { return l.NeedsAttention; }).forEach(function (l) {
                         var p = document.createElement('p');
-                        p.textContent = parts.join(' ');
+                        p.textContent = l.OtherProviders.length && !l.TrimsOthers
+                            ? 'In "' + l.Library + '", ' + l.OtherProviders.join(', ') + ' can still skip past scenes. Turn on "Make other plugins\' skip stop at scenes".'
+                            : 'No skip-credits provider is on in "' + l.Library + '". Turn one on under Libraries → ' + l.Library + ' → Media segment providers.';
                         box.appendChild(p);
                     });
                 }
