@@ -54,6 +54,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool ShowPlayerNotice { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether other plugins' Outro segments (for example Intro
+    /// Skipper's) are cut at known scenes when players fetch them.
+    /// </summary>
+    public bool TrimOtherOutros { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets an optional TMDB API key, used only when keyword tags are missing.
     /// </summary>
     public string TmdbApiKey { get; set; } = string.Empty;

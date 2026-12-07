@@ -1,11 +1,7 @@
 using System;
-using System.IO;
-using System.Text;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
+using Jellyfin.Plugin.DontLeaveYet.Http;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Net.Http.Headers;
 
 namespace Jellyfin.Plugin.DontLeaveYet.Player;
 
@@ -88,57 +84,9 @@ public sealed class WebInjectionMiddleware
             return;
         }
 
-        // Ask for the plain, full page so it can be edited.
-        context.Request.Headers.Remove(HeaderNames.AcceptEncoding);
-        context.Request.Headers.Remove(HeaderNames.IfNoneMatch);
-        context.Request.Headers.Remove(HeaderNames.IfModifiedSince);
-
-        var original = context.Response.Body;
-        using var buffer = new MemoryStream();
-        context.Response.Body = buffer;
-        try
-        {
-            await _next(context).ConfigureAwait(false);
-        }
-        finally
-        {
-            context.Response.Body = original;
-        }
-
-        buffer.Position = 0;
-        var isHtml = context.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true;
-        if (context.Response.StatusCode != StatusCodes.Status200OK || !isHtml)
-        {
-            await buffer.CopyToAsync(original).ConfigureAwait(false);
-            return;
-        }
-
-        string html;
-        using (var reader = new StreamReader(buffer, Encoding.UTF8, leaveOpen: true))
-        {
-            html = await reader.ReadToEndAsync().ConfigureAwait(false);
-        }
-
         var version = Plugin.Instance?.Version.ToString() ?? "0";
-        var bytes = Encoding.UTF8.GetBytes(HtmlInjector.Inject(html, HtmlInjector.ScriptTag(version)));
-        context.Response.Headers.Remove(HeaderNames.ETag);
-        context.Response.Headers.Remove(HeaderNames.LastModified);
         context.Response.Headers.CacheControl = "no-cache";
-        context.Response.ContentLength = bytes.Length;
-        await original.WriteAsync(bytes).ConfigureAwait(false);
+        await ResponseCapture.RunAsync(context, _next, "text/html", html => HtmlInjector.Inject(html, HtmlInjector.ScriptTag(version)))
+            .ConfigureAwait(false);
     }
-}
-
-/// <summary>
-/// Puts <see cref="WebInjectionMiddleware"/> in front of Jellyfin's own pipeline.
-/// </summary>
-public sealed class WebInjectionStartupFilter : IStartupFilter
-{
-    /// <inheritdoc />
-    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next)
-        => app =>
-        {
-            app.UseMiddleware<WebInjectionMiddleware>();
-            next(app);
-        };
 }

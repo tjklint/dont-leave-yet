@@ -33,4 +33,25 @@ public class ProviderConflictsTests
         Assert.False(c.OurProviderEnabled);
         Assert.True(c.NeedsAttention);
     }
+
+    [Fact]
+    public void Intro_skipper_is_fine_when_its_outros_are_trimmed()
+    {
+        var c = ProviderConflicts.Check("Movies", [Ours, "Intro Skipper"], [], Ours, trimsOthers: true);
+
+        Assert.Equal(["Intro Skipper"], c.OtherProviders);
+        Assert.False(c.NeedsAttention);
+    }
+
+    [Fact]
+    public void Intro_skipper_alone_is_fine_when_trimmed()
+    {
+        Assert.False(ProviderConflicts.Check("Movies", [Ours, "Intro Skipper"], [Ours], Ours, trimsOthers: true).NeedsAttention);
+    }
+
+    [Fact]
+    public void No_credits_provider_at_all_still_needs_attention()
+    {
+        Assert.True(ProviderConflicts.Check("Movies", [Ours], [Ours], Ours, trimsOthers: true).NeedsAttention);
+    }
 }

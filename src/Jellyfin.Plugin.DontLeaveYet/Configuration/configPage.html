@@ -71,6 +71,15 @@
                         <div class="fieldDescription checkboxFieldDescription">In the web player, shows "Stay after the credits" when the credits start and renames the skip button to "Skip to the scene". Follows spoiler-safe mode. Reload the web page after changing this.</div>
                     </div>
 
+                    <h2>Other skip plugins</h2>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="TrimOtherOutros" type="checkbox" is="emby-checkbox" />
+                            <span>Make other plugins' skip stop at the scene</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Keep Intro Skipper (or TheIntroDB) finding the credits. For movies with scene times, their skip-credits segment is cut at each scene as players load it. Their own data isn't changed, so turning this off undoes it.</div>
+                    </div>
+
                     <h2>TMDB fallback</h2>
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="TmdbApiKey">TMDB API key (optional)</label>
@@ -132,7 +141,7 @@
             (function () {
                 var pluginId = '5377b893-ce2d-4ea7-b4bf-9f91593173e6';
                 var textFields = ['SpoilerSafeLabel', 'MidCreditsLabel', 'PostCreditsLabel', 'TmdbApiKey'];
-                var checkFields = ['SpoilerSafe', 'ManageCollections', 'AddTags', 'AddTagline', 'UseSharedDataset', 'ShowPlayerNotice'];
+                var checkFields = ['SpoilerSafe', 'ManageCollections', 'AddTags', 'AddTagline', 'UseSharedDataset', 'ShowPlayerNotice', 'TrimOtherOutros'];
                 var page = document.querySelector('#DontLeaveYetConfigPage');
 
                 page.addEventListener('pageshow', function () {
@@ -224,16 +233,18 @@
                 function renderConflicts(libraries) {
                     var box = page.querySelector('#DontLeaveYetConflicts');
                     box.textContent = '';
-                    libraries.filter(function (l) { return l.NeedsAttention; }).forEach(function (l) {
-                        var p = document.createElement('p');
+                    libraries.forEach(function (l) {
                         var parts = [];
-                        if (l.OtherProviders.length) {
-                            parts.push('In "' + l.Library + '", ' + l.OtherProviders.join(', ') + (l.OtherProviders.length === 1 ? ' also marks' : ' also mark') + ' credits and can still cover a scene.');
+                        if (l.OtherProviders.length && l.TrimsOthers) {
+                            parts.push('In "' + l.Library + '", ' + l.OtherProviders.join(', ') + ' also ' + (l.OtherProviders.length === 1 ? 'marks' : 'mark') + ' credits. That\'s fine: for movies with scene times, the skip is cut at the scene.');
+                        } else if (l.OtherProviders.length) {
+                            parts.push('In "' + l.Library + '", ' + l.OtherProviders.join(', ') + (l.OtherProviders.length === 1 ? ' also marks' : ' also mark') + ' credits and can still cover a scene. Turn on "Make other plugins\' skip stop at the scene" above.');
                         }
-                        if (!l.OurProviderEnabled) {
-                            parts.push('Don\'t Leave Yet is turned off as a segment provider in "' + l.Library + '", so its skip segments are hidden there.');
+                        if (l.NeedsAttention && !l.OurProviderEnabled) {
+                            parts.push('No skip-credits provider is on in "' + l.Library + '". Turn one on under Dashboard → Libraries → ' + l.Library + ' → Media segment providers.');
                         }
-                        parts.push('Change this under Dashboard → Libraries → ' + l.Library + ' → Media segment providers.');
+                        if (!parts.length) { return; }
+                        var p = document.createElement('p');
                         p.textContent = parts.join(' ');
                         box.appendChild(p);
                     });

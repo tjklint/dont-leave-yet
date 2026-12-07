@@ -10,12 +10,16 @@ namespace Jellyfin.Plugin.DontLeaveYet.Risk;
 /// <param name="Library">Library name.</param>
 /// <param name="OurProviderEnabled">Whether this plugin's segment provider is on.</param>
 /// <param name="OtherProviders">Other enabled providers that can mark credits over a scene.</param>
-public sealed record LibraryConflict(string Library, bool OurProviderEnabled, IReadOnlyList<string> OtherProviders)
+/// <param name="TrimsOthers">Whether other providers' Outros are cut at known scenes.</param>
+public sealed record LibraryConflict(string Library, bool OurProviderEnabled, IReadOnlyList<string> OtherProviders, bool TrimsOthers = false)
 {
     /// <summary>
-    /// Gets a value indicating whether the library needs attention.
+    /// Gets a value indicating whether the library needs attention. With trimming on, other
+    /// providers are fine; only a library with no credits provider at all needs a look.
     /// </summary>
-    public bool NeedsAttention => !OurProviderEnabled || OtherProviders.Count > 0;
+    public bool NeedsAttention => TrimsOthers
+        ? !OurProviderEnabled && OtherProviders.Count == 0
+        : !OurProviderEnabled || OtherProviders.Count > 0;
 }
 
 /// <summary>
@@ -30,12 +34,14 @@ public static class ProviderConflicts
     /// <param name="allProviders">Every installed segment provider name.</param>
     /// <param name="disabledProviders">Providers turned off in this library.</param>
     /// <param name="ourProvider">This plugin's provider name.</param>
+    /// <param name="trimsOthers">Whether other providers' Outros are cut at known scenes.</param>
     /// <returns>The library's state.</returns>
     public static LibraryConflict Check(
         string library,
         IEnumerable<string> allProviders,
         IEnumerable<string> disabledProviders,
-        string ourProvider)
+        string ourProvider,
+        bool trimsOthers = false)
     {
         ArgumentNullException.ThrowIfNull(allProviders);
         ArgumentNullException.ThrowIfNull(disabledProviders);
@@ -46,6 +52,7 @@ public static class ProviderConflicts
         return new LibraryConflict(
             library,
             enabled.Contains(ourProvider, StringComparer.OrdinalIgnoreCase),
-            enabled.Where(p => !string.Equals(p, ourProvider, StringComparison.OrdinalIgnoreCase)).OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList());
+            enabled.Where(p => !string.Equals(p, ourProvider, StringComparison.OrdinalIgnoreCase)).OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList(),
+            trimsOthers);
     }
 }

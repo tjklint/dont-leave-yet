@@ -9,6 +9,7 @@ using Jellyfin.Plugin.DontLeaveYet.Dataset;
 using Jellyfin.Plugin.DontLeaveYet.Detection;
 using Jellyfin.Plugin.DontLeaveYet.Player;
 using Jellyfin.Plugin.DontLeaveYet.Risk;
+using Jellyfin.Plugin.DontLeaveYet.Segments;
 using Jellyfin.Plugin.DontLeaveYet.Timestamps;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Library;
@@ -74,7 +75,8 @@ public class PlayerController : ControllerBase
             .GetSegmentsAsync(movie, [MediaSegmentType.Outro], _libraryManager.GetLibraryOptions(movie))
             .ConfigureAwait(false);
 
-        var notice = PlaybackNoticePlanner.Plan(flags, timestamps, outros.Select(o => new SegmentSpan(o.StartTicks, o.EndTicks)), movie.RunTimeTicks, config);
+        var served = SegmentAdjuster.AsServed(outros.Select(o => new SegmentSpan(o.StartTicks, o.EndTicks)).ToList(), timestamps, config.TrimOtherOutros);
+        var notice = PlaybackNoticePlanner.Plan(flags, timestamps, served, movie.RunTimeTicks, config);
         return notice is null ? NoContent() : notice;
     }
 
