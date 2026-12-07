@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "0.4.0.0",
+        "changelog": "- setting and wording for working with Intro Skipper\n- Intro Skipper is no longer a conflict when trimming\n- Fixed: judge skip-credits by the segments players get\n- make other plugins' skip stop at the scene\n- cut Outros around known scenes and join overlaps",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tjklint/dont-leave-yet/releases/download/v0.4.0/dont-leave-yet_0.4.0.0.zip",
+        "checksum": "c407e57c72f9eef60ec883899eef3988",
+        "timestamp": "2026-12-07T19:59:10Z"
+      },
+      {
         "version": "0.3.0.0",
         "changelog": "- setting to turn off the web player notice\n- credits notice and skip-to-the-scene button label\n- add the player script to the web client page\n- playback notice endpoint and player script route\n- plan what the player says during the credits",
         "targetAbi": "12.0.0.0",
