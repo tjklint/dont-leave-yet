@@ -62,8 +62,8 @@ crawl), **titles** (lettering or music-only footage), **black**, or **picture**.
 
 ### How well it works
 
-Tested on 13 movies (mostly Marvel, plus Ex Machina, Margin Call, Tetris and Big Buck Bunny), each
-checked by eye against the frames. It found 14 of the 15 scenes it could check, within a few seconds.
+Tested on 13 movies (mostly Marvel, plus Ex Machina, Margin Call, Tetris and Big Buck Bunny). Seven
+were checked by eye against the frames; the rest against where their scenes are known to be. It found 14 of the 15 scenes it could check, within a few seconds.
 It missed Shang-Chi's mid-credits scene and proposed 5 extra "scenes", mostly scored endings
 or epilogue cards. The credits start is usually right, but can be minutes early when a movie ends on a
 long scored montage. That's why every result goes through the review page.
