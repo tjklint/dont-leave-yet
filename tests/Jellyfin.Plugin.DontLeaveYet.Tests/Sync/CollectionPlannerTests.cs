@@ -64,7 +64,7 @@ public class CollectionPlannerTests
     [Fact]
     public void Active_labels_follow_spoiler_mode()
     {
-        Assert.Equal(["Stay after the credits"], LabelPlanner.ActiveLabels(new PluginConfiguration()));
+        Assert.Equal(["Stay after the credits"], LabelPlanner.ActiveLabels(new PluginConfiguration { SpoilerSafe = true }));
         Assert.Equal(
             ["Mid-credits scene", "Post-credits scene"],
             LabelPlanner.ActiveLabels(new PluginConfiguration { SpoilerSafe = false }));

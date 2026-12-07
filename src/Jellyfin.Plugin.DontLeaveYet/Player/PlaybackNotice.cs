@@ -22,14 +22,14 @@ public sealed record NoticeScene(string? Type, double StartSec, double EndSec);
 /// <param name="CreditsStartSec">When the credits start, if known. The skip button is only relabelled after this.</param>
 /// <param name="NoticeAtSec">When to show the notice: the credits start, or near the end when that's unknown.</param>
 /// <param name="Scenes">Known scenes; empty when only the flags are known.</param>
-/// <param name="Message">Shown in the skip button's spot when there is no skip button, e.g. "Stay after the credits".</param>
+/// <param name="Message">Shown in the skip button's spot when there is no skip button, e.g. "Post-credits scene coming"; null in spoiler-safe mode.</param>
 /// <param name="SkipLabel">Text for the skip button during the credits, or null to leave it alone.</param>
 /// <param name="SkipLandsOnScene">Whether pressing Skip stops at the scene (false when another provider's Outro covers it).</param>
 public sealed record PlaybackNotice(
     double? CreditsStartSec,
     double? NoticeAtSec,
     IReadOnlyList<NoticeScene> Scenes,
-    string Message,
+    string? Message,
     string? SkipLabel,
     bool SkipLandsOnScene);
 
@@ -40,6 +40,9 @@ public static class PlaybackNoticePlanner
 {
     /// <summary>Skip button text when Skip stops at the scene.</summary>
     public const string SkipToScene = "Skip to the scene";
+
+    /// <summary>Skip button text in spoiler-safe mode, which doesn't say there's a scene.</summary>
+    public const string SkipCredits = "Skip credits";
 
     /// <summary>Skip button text when Skip would jump over the scene.</summary>
     public const string SkipMissesScene = "Skip (misses the scene)";
@@ -100,15 +103,15 @@ public static class PlaybackNoticePlanner
             noticeAt,
             scenes.Select(s => new NoticeScene(config.SpoilerSafe ? null : s.Type == SceneType.Mid ? "mid" : "post", s.StartSec, s.EndSec)).ToList(),
             Message(flags, config),
-            landsOnScene ? SkipToScene : misses ? SkipMissesScene : null,
+            config.SpoilerSafe ? SkipCredits : landsOnScene ? SkipToScene : misses ? SkipMissesScene : null,
             landsOnScene);
     }
 
-    private static string Message(CreditsScenes flags, PluginConfiguration config)
+    private static string? Message(CreditsScenes flags, PluginConfiguration config)
     {
         if (config.SpoilerSafe)
         {
-            return config.SpoilerSafeLabel;
+            return null; // say nothing that gives away a scene
         }
 
         return (flags.Mid, flags.Post) switch

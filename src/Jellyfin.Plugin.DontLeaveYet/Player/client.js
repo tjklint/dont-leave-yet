@@ -140,8 +140,8 @@
 
     function showNotice() {
         var n = state.notice;
-        if (!n || realSkipButtonVisible()) {
-            return;
+        if (!n || !n.Message || realSkipButtonVisible()) {
+            return; // no message in spoiler-safe mode
         }
 
         var container = document.querySelector('.dly-pill-container');
