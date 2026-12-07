@@ -1,4 +1,4 @@
-using Jellyfin.Plugin.DontLeaveYet.Player;
+using Jellyfin.Plugin.DontLeaveYet.Http;
 using Jellyfin.Plugin.DontLeaveYet.Segments;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.MediaSegments;
@@ -17,6 +17,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
         serviceCollection.AddSingleton<IMediaSegmentProvider, CreditsSceneSegmentProvider>();
-        serviceCollection.AddTransient<IStartupFilter, WebInjectionStartupFilter>();
+        serviceCollection.AddTransient<IStartupFilter, PluginStartupFilter>();
     }
 }
