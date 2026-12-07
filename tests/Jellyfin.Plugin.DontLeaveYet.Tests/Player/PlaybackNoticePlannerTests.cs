@@ -29,7 +29,6 @@ public class PlaybackNoticePlannerTests
         Assert.True(notice.SkipLandsOnScene);
         Assert.Equal(PlaybackNoticePlanner.SkipToScene, notice.SkipLabel);
         Assert.Equal("Stay after the credits", notice.Message);
-        Assert.Equal(PlaybackNoticePlanner.HintLands, notice.Hint);
     }
 
     [Fact]
@@ -76,7 +75,6 @@ public class PlaybackNoticePlannerTests
         var notice = PlaybackNoticePlanner.Plan(new CreditsScenes(false, true), null, [new SegmentSpan(S(5600), S(5700))], S(6000), new PluginConfiguration());
 
         Assert.Null(notice!.SkipLabel);
-        Assert.Null(notice.Hint);
     }
 
     [Fact]

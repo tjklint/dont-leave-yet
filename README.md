@@ -4,7 +4,7 @@
 
 **Skip-credits that stops at the mid- and post-credits scenes, for Jellyfin.**
 
-<img src="docs/media/demo.gif" alt="Credits start, a 'Stay after the credits' notice appears, Skip to the scene is pressed and playback lands on the post-credits scene" width="720">
+<img src="docs/media/demo.gif" alt="The credits start, the skip button reads Skip to the scene, and pressing it lands on the post-credits scene" width="720">
 
 ![Jellyfin 12.x](https://img.shields.io/badge/Jellyfin-12.x-00a4dc?style=for-the-badge&logo=jellyfin&logoColor=white)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4?style=for-the-badge&logo=dotnet&logoColor=white)
@@ -18,14 +18,14 @@
 
 - **Skip stops at each scene** instead of jumping to the end of the file.
 - **Works with Intro Skipper.** It keeps finding the credits; its skip gets cut at each scene.
-- **A notice in the web player** when the credits start, and a **Skip to the scene** button.
+- **The skip button says so:** **Skip to the scene** instead of "Skip Outro" in the web player.
 - **Spoiler-safe by default:** never says mid or post, or how many.
 - **Shared scene times,** downloaded for the movies you have. Share yours with one click.
 - **A "Stay after the credits" collection,** from Jellyfin's existing TMDB tags.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/player-notice.png" alt="The notice and the Skip to the scene button during the credits"></td>
+    <td width="50%"><img src="docs/media/player-notice.png" alt="The Skip to the scene button during the credits"></td>
     <td width="50%"><img src="docs/media/scout-review.png" alt="dly-scout's review page with thumbnails around the credits start and the post-credits scene"></td>
   </tr>
   <tr>
@@ -50,7 +50,7 @@ Install **Don't Leave Yet** from the catalog and restart.
 
 Skip only stops at a scene when the plugin knows where it is. Times come from the settings page (yours always win) or the [shared list](data/). **Share with everyone** on the settings page sends yours to the list.
 
-The notice only shows in Jellyfin Web. Skip uses Jellyfin's standard segments, so other apps should stop at the scene too, but they're untested.
+The button label only changes in Jellyfin Web. Skip uses Jellyfin's standard segments, so other apps should stop at the scene too, but they're untested.
 
 ## dly-scout
 

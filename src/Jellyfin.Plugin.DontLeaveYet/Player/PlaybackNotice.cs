@@ -22,8 +22,7 @@ public sealed record NoticeScene(string? Type, double StartSec, double EndSec);
 /// <param name="CreditsStartSec">When the credits start, if known. The skip button is only relabelled after this.</param>
 /// <param name="NoticeAtSec">When to show the notice: the credits start, or near the end when that's unknown.</param>
 /// <param name="Scenes">Known scenes; empty when only the flags are known.</param>
-/// <param name="Message">The notice text, e.g. "Stay after the credits".</param>
-/// <param name="Hint">A second line about the skip button, or null.</param>
+/// <param name="Message">Shown in the skip button's spot when there is no skip button, e.g. "Stay after the credits".</param>
 /// <param name="SkipLabel">Text for the skip button during the credits, or null to leave it alone.</param>
 /// <param name="SkipLandsOnScene">Whether pressing Skip stops at the scene (false when another provider's Outro covers it).</param>
 public sealed record PlaybackNotice(
@@ -31,7 +30,6 @@ public sealed record PlaybackNotice(
     double? NoticeAtSec,
     IReadOnlyList<NoticeScene> Scenes,
     string Message,
-    string? Hint,
     string? SkipLabel,
     bool SkipLandsOnScene);
 
@@ -45,12 +43,6 @@ public static class PlaybackNoticePlanner
 
     /// <summary>Skip button text when Skip would jump over the scene.</summary>
     public const string SkipMissesScene = "Skip (misses the scene)";
-
-    /// <summary>Hint when Skip stops at the scene.</summary>
-    public const string HintLands = "Skip stops at the scene";
-
-    /// <summary>Hint when Skip would jump over the scene.</summary>
-    public const string HintMisses = "Skip jumps past it, so keep watching";
 
     /// <summary>Without a known credits start, show the notice this far into the movie.</summary>
     public const double FallbackNoticeFraction = 0.9;
@@ -108,7 +100,6 @@ public static class PlaybackNoticePlanner
             noticeAt,
             scenes.Select(s => new NoticeScene(config.SpoilerSafe ? null : s.Type == SceneType.Mid ? "mid" : "post", s.StartSec, s.EndSec)).ToList(),
             Message(flags, config),
-            landsOnScene ? HintLands : misses ? HintMisses : null,
             landsOnScene ? SkipToScene : misses ? SkipMissesScene : null,
             landsOnScene);
     }
