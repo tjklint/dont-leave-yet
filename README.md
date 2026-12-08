@@ -4,7 +4,7 @@
 
 **Skip-credits that stops at the mid- and post-credits scenes, for Jellyfin.**
 
-<img src="docs/media/demo.gif" alt="The credits start, the skip button reads Skip to the scene, and pressing it lands on the post-credits scene" width="720">
+<img src="docs/media/demo.gif" alt="The credits start, the skip button reads Skip to the post-credits scene, and pressing it lands on the post-credits scene" width="720">
 
 ![Jellyfin 12.x](https://img.shields.io/badge/Jellyfin-12.x-00a4dc?style=for-the-badge&logo=jellyfin&logoColor=white)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4?style=for-the-badge&logo=dotnet&logoColor=white)
@@ -25,7 +25,7 @@
 
 <table>
   <tr>
-    <td width="60%"><img src="docs/media/player-notice.png" alt="The Skip to the scene button during the credits"></td>
+    <td width="60%"><img src="docs/media/player-notice.png" alt="The Skip to the post-credits scene button during the credits"></td>
     <td rowspan="2"><img src="docs/media/settings-timestamps.png" alt="Entering scene times on the settings page, with the Share with everyone button"></td>
   </tr>
   <tr>
